@@ -62,7 +62,7 @@ export default function App() {
             data={data}
             onReset={() => setView('upload')}
             onOpenCalc={() => openCalc(termsToForm(data.analysis.loan_terms))}
-            onStartCase={(risks) => openCase(create({ contractType: data.analysis.contract_type, risks, country: data.meta?.country || country }))}
+            onStartCase={(risks) => openCase(create({ contractType: data.analysis.contract_type, risks, country: data.meta?.country || country, loanTerms: data.analysis.loan_terms }))}
           />
         )}
         {view === 'calculator' && <Calculator key={JSON.stringify(calcInit)} initial={calcInit} fromContract={!!calcInit} country={country} />}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { draftComplaint, reviewReply } from '../api.js'
 import { DEADLINES as DEFAULT_DEADLINES, addDays, daysLeft, fmtDate, today, fillLetter } from '../cases.js'
 import LegalBasis from './LegalBasis.jsx'
+import DisputeAnalysis from './DisputeAnalysis.jsx'
 
 const STAGES = ['letter', 'waiting', 'review', 'escalated', 'closed']
 const NEXT_LABEL = {
@@ -235,6 +236,8 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
           {c.outcome && <p>{c.outcome}</p>}
         </li>
       </ol>
+
+      <DisputeAnalysis c={c} set={set} country={country} />
 
       <section className="card">
         <h2>Log</h2>

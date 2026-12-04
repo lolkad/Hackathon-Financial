@@ -14,7 +14,7 @@ export function useCases() {
   const [cases, setCases] = useState(load)
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(cases)) }, [cases])
 
-  const create = ({ contractType, risks, country = 'hu' }) => {
+  const create = ({ contractType, risks, country = 'hu', loanTerms = null }) => {
     const c = {
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
@@ -22,7 +22,10 @@ export function useCases() {
       country,
       institution: '',
       risks,
+      loanTerms,
       note: '',
+      userNote: '',
+      analysis: null,
       details: { name: '', address: '', contractNo: '' },
       stage: 'letter',
       letter: null,

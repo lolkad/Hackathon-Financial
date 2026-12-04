@@ -37,6 +37,9 @@ export const draftComplaint = (payload) => post('/api/complaint', payload)
 // Dispute case: AI review of the bank's reply
 export const reviewReply = (payload) => post('/api/review-reply', payload)
 
+// Dispute analysis: both parties' positions, built on the case's life path
+export const analyzeDispute = (payload) => post('/api/dispute-analysis', payload)
+
 // Supported countries with their laws, deadlines, help links and law corpus status.
 export async function getJurisdictions() {
   const res = await fetch(`${BASE}/api/jurisdictions`)

@@ -8,6 +8,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { analyzeContract, AnalysisError, demoMode } from "./analyze.js";
 import { draftComplaint, reviewReply } from "./dispute.js";
+import { analyzeDispute } from "./disputeAnalysis.js";
 import { listJurisdictions } from "./jurisdictions/index.js";
 import { calculateLoan } from "./calc/loan.js";
 import { loadCorpus } from "./rag/index.js";
@@ -42,6 +43,8 @@ const handle = (fn) => async (req, res) => {
 // Dispute case: AI draft of a complaint letter, and AI review of the bank's reply.
 app.post("/api/complaint", handle((req) => draftComplaint(req.body || {})));
 app.post("/api/review-reply", handle((req) => reviewReply(req.body || {})));
+// Dispute analysis: both parties' positions, strengths and the next step, built on the case's life path.
+app.post("/api/dispute-analysis", handle((req) => analyzeDispute(req.body || {})));
 
 // Loan cost calculator: real THM, total cost and legal-cap checks. Plain maths, no AI, instant.
 app.post("/api/loan-calc", handle(async (req) => calculateLoan(req.body || {}, req.body?.country)));
