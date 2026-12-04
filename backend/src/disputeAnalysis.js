@@ -63,7 +63,7 @@ Rules:
 3. "your_argument": the consumer's strongest argument for this point. "bank_argument": the institution's position. If the reply states it, summarise that and set "bank_argument_source" to "stated"; otherwise give the argument a lender would most likely make and set it to "likely". Never present a likely argument as something the institution said.
 4. "counter": how the consumer can answer the institution's argument. "evidence": 1-3 documents or facts the consumer should have ready.
 5. "strength": how well the consumer's position holds on this point, given the law passages and facts. "strong" only when a cited passage directly supports it. Do not give percentages.
-6. Use the computed figures exactly as given; do not calculate new numbers.
+6. Use the computed figures exactly as given; do not calculate new numbers. When a failed check names a passage and a disputed clause, that issue's "legal_basis" must cite that passage first, and its argument should use that check's figures.
 7. "where_you_stand": one or two sentences on the case's current stage and deadlines.
 8. "settlement": what a realistic fair outcome or compromise looks like.
 9. "recommended_path": send_complaint (no complaint sent yet), wait (the reply deadline is still running), negotiate (close to agreement), new_complaint (ask again with clarifications), pbt (contract dispute remains: Financial Arbitration Board, free), mnb (the institution broke a rule, e.g. missed the deadline or ignored points), court (only if PBT/MNB are exhausted or unsuitable; mention free legal aid), close (solved). "path_reason" says why.
@@ -81,7 +81,10 @@ function loanFacts(t, code) {
       upfrontFees: t.upfront_fees, monthlyFees: t.monthly_fees, monthlyInsurance: t.monthly_insurance,
       statedThm: t.stated_thm_pct, lateInterestRate: t.late_interest_pct, prepaymentFeePct: t.prepayment_fee_pct,
     }, code);
-    const failed = r.checks.filter((c) => c.status === "fail").map((c) => ({ title: c.title, detail: c.detail, ref: c.law?.ref }));
+    const L = getJurisdiction(code).lending;
+    const law = { thm_cap: L.thmCap, stated_thm: L.thmCap, late_interest: L.lateInterest, prepayment: L.prepayment };
+    const failed = r.checks.filter((c) => c.status === "fail")
+      .map((c) => ({ id: c.id, title: c.title, detail: c.detail, ref: c.law?.ref, sectionId: law[c.id]?.sectionId }));
     return { ...r.results, failed };
   } catch {
     return null;
@@ -106,7 +109,9 @@ function caseState(c, j, now = Date.now()) {
   return s;
 }
 
-function describeCase(c, state, facts) {
+function describeCase(c, state, facts, byRisk = new Map(), sources = []) {
+  const srcOf = (f) => sources.find((x) => x.id === f.sectionId || x.id.startsWith(`${f.sectionId}-p`))?.sourceId;
+  const clausesOf = (f) => [...byRisk].filter(([, fs]) => fs.includes(f)).map(([id]) => id).join(", ") || "none";
   const sections = [
     `Contract type: ${c.contractType || "contract"}\nInstitution: ${c.institution || "not given"}`,
     ["Disputed clauses:", ...c.risks.map((r) => `- [${r.id}] ${r.title} (${r.clause_ref}, ${r.category}): "${r.quote}" - ${r.explanation}`)].join("\n"),
@@ -126,7 +131,7 @@ function describeCase(c, state, facts) {
       "Loan figures (computed by the app from the contract, in HUF):",
       `- Received ${facts.netReceived}, total repaid ${facts.totalPaid}, total cost ${facts.totalCost}; fees left out of the stated THM ${facts.hiddenFees}.`,
       `- Real THM ${facts.realThmPct}% vs legal cap ${facts.capPct}%; paid above what a loan at the cap would cost: ${facts.overpayVsCap}.`,
-      ...facts.failed.map((f) => `- Check failed: ${f.title}. ${f.detail} (${f.ref})`),
+      ...facts.failed.map((f) => `- Check failed: ${f.title}. ${f.detail} Law: ${f.ref}${srcOf(f) ? `, passage ${srcOf(f)}` : ""}. Disputed clause(s): ${clausesOf(f)}.`),
     ].join("\n"));
   }
   if (c.letter?.body_en) sections.push(`Complaint sent (English version):\n${c.letter.body_en.slice(0, 4000)}`);
@@ -136,14 +141,76 @@ function describeCase(c, state, facts) {
   return sections.join("\n\n");
 }
 
-function sourcesFor(j, c) {
+// Which disputed clause a failed calculator check is about.
+const CHECK_MATCH = {
+  thm_cap: (r) => r.category === "cost" || /THM|hiteldíj/i.test(`${r.title} ${r.quote}`),
+  stated_thm: (r) => r.category === "cost" || /THM|hiteldíj/i.test(`${r.title} ${r.quote}`),
+  late_interest: (r) => /késedelmi|late/i.test(`${r.title} ${r.quote}`),
+  prepayment: (r) => r.category === "prepayment" || /előtörleszt|prepay/i.test(`${r.title} ${r.quote}`),
+};
+const CHECK_WORDS = { thm_cap: ["alapkamat"], stated_thm: ["alapkamat", "hiteldíj"], late_interest: ["késedelmi kamat", "késedelmi"], prepayment: ["százalék", "előtörlesztési díj", "előtörleszt"] };
+
+// Clause id -> failed checks that concern it (each with the law section the calculator relies on).
+function checksByRisk(risks, facts) {
+  const out = new Map();
+  for (const f of facts?.failed || []) {
+    for (const r of risks) if (CHECK_MATCH[f.id]?.(r)) out.set(r.id, [...(out.get(r.id) || []), f]);
+  }
+  return out;
+}
+
+const chunksFor = (code, sectionId) =>
+  loadCorpus(code).chunks.filter((ch) => ch.id === sectionId || ch.id.startsWith(`${sectionId}-p`));
+
+// A verbatim phrase from the passage, preferring the sentence that holds the keyword.
+function quoteFrom(text, words = []) {
+  const t = text.replace(/\s+/g, " ");
+  // Split on sentence ends, but not after section numbers like "17/A." or "(1)".
+  const sentences = t.split(/(?<=[a-záéíóöőúüű][.;:])\s+/).map((x) => x.replace(/^(\d+\/?[A-Z]?\.\s*)?(§\s*)?(\(\d+\)\s*)?/, "").trim());
+  let word;
+  let q;
+  for (const w of words) {
+    q = sentences.find((x) => x.toLowerCase().includes(w));
+    if (q) { word = w; break; }
+  }
+  q = q || sentences.find((x) => x.length > 30) || t;
+  if (q.length > 190) {
+    const i = word ? Math.max(0, q.toLowerCase().indexOf(word) - 60) : 0;
+    q = q.slice(q.lastIndexOf(" ", i) + 1);
+    q = q.slice(0, q.lastIndexOf(" ", 180));
+  }
+  return q.trim();
+}
+
+// Sources: the sections behind failed calculator checks are always included (and listed first),
+// then the best matches from retrieval.
+function sourcesFor(j, c, pinnedIds = []) {
+  const pinned = [...new Set(pinnedIds)].flatMap((id) => chunksFor(j.code, id));
+  const pinnedSet = new Set(pinned.map((ch) => ch.id));
   const queries = [
     ...c.risks.map((r) => `${r.quote} ${r.title} ${j.topicQueries[r.category] || ""}`),
     j.topicQueries.complaint,
     "békéltető testület eljárás fogyasztó kérelem",
     (c.reply || "").slice(0, 2000),
   ];
-  return retrieve(j.code, queries, { perQuery: 3, limit: 14 });
+  const found = retrieve(j.code, queries, { perQuery: 3, limit: 14 }).filter((ch) => !pinnedSet.has(ch.id));
+  return [...pinned, ...found].slice(0, Math.max(14, pinned.length + 6)).map((ch, i) => ({ ...ch, sourceId: `S${i + 1}` }));
+}
+
+// Safety net: an issue whose clause failed a calculator check always carries that law section,
+// quoted verbatim by the server, first in its list.
+function ensureCapBasis(issues, byRisk, sources) {
+  return issues.map((i) => {
+    const checks = byRisk.get(i.risk_id) || [];
+    const extra = [];
+    for (const f of checks) {
+      const src = sources.find((s) => s.id === f.sectionId || s.id.startsWith(`${f.sectionId}-p`));
+      if (!src) continue;
+      const already = [...extra, ...i.legal_basis].some((b) => b.source_id === src.sourceId);
+      if (!already) extra.push({ source_id: src.sourceId, quote: quoteFrom(src.text, CHECK_WORDS[f.id]) });
+    }
+    return { ...i, legal_basis: [...extra, ...i.legal_basis] };
+  });
 }
 
 async function callClaude(sys, userText) {
@@ -180,16 +247,19 @@ export async function analyzeDispute({ case: c, country } = {}) {
   const j = getJurisdiction(country || c.country);
   const state = caseState(c, j);
   const facts = loanFacts(c.loanTerms, j.code);
+  const byRisk = checksByRisk(c.risks, facts);
+  const pinnedIds = (facts?.failed || []).map((f) => f.sectionId).filter(Boolean);
   const figures = facts && { realThmPct: facts.realThmPct, capPct: facts.capPct, overpayVsCap: facts.overpayVsCap, hiddenFees: facts.hiddenFees, failed: facts.failed };
 
   if (demoMode()) {
     const all = loadCorpus(j.code).chunks.map((ch, i) => ({ sourceId: `D${i}`, ...ch }));
-    return { ...verifyIssues(demoAnalysis(c, state, all, facts), all, j), state, figures, _source: "demo" };
+    const demo = demoAnalysis(c, state, all, facts);
+    return { ...verifyIssues({ ...demo, issues: ensureCapBasis(demo.issues, byRisk, all) }, all, j), state, figures, _source: "demo" };
   }
-  const pseudo = pseudonymize(describeCase(c, state, facts), j.pii, [c.details?.name].filter(Boolean));
-  const sources = sourcesFor(j, c);
-  const out = await callClaude(system(j), `${sourcesBlock(sources)}\n\nAnalyse this dispute.\n\n${pseudo.text}`);
-  return { ...verifyIssues(pseudo.restore(out), sources, j), state, figures, privacy: { replaced: pseudo.summary }, _source: "ai" };
+  const sources = sourcesFor(j, c, pinnedIds);
+  const pseudo = pseudonymize(describeCase(c, state, facts, byRisk, sources), j.pii, [c.details?.name].filter(Boolean));
+  const out = pseudo.restore(await callClaude(system(j), `${sourcesBlock(sources)}\n\nAnalyse this dispute.\n\n${pseudo.text}`));
+  return { ...verifyIssues({ ...out, issues: ensureCapBasis(out.issues, byRisk, sources) }, sources, j), state, figures, privacy: { replaced: pseudo.summary }, _source: "ai" };
 }
 
 // ---- Demo answer (no API key or DEMO_MODE=1): built from the case itself, so it follows the life path.
@@ -211,9 +281,6 @@ const MENTION = { cost: /díj|fee|thm/, interest: /kamat(?!m)|kamatmód|interest
 function demoAnalysis(c, state, all, facts) {
   const pick = (b) => ({ source_id: all.find((ch) => ch.ref === b.ref && ch.text.includes(b.quote))?.sourceId || all.find((ch) => ch.ref === b.ref)?.sourceId, quote: b.quote });
   const reply = state.hasReply ? c.reply.toLowerCase() : "";
-  // THM-cap passage for the cost point, quoted straight from whatever corpus is loaded (seed or official).
-  const cap = all.find((ch) => /^Fhtv\. 17\/A/.test(ch.ref) && /alapkamat/.test(ch.text));
-  const capQuote = cap && (() => { const t = cap.text.replace(/\s+/g, " "); const i = t.indexOf("alapkamat"); return t.slice(Math.max(0, t.lastIndexOf(" ", i - 40) + 1), t.indexOf(" ", i + 40) > 0 ? t.indexOf(" ", i + 40) : undefined); })();
   const issues = c.risks.map((r) => {
     const k = keyOf(r);
     const mentioned = MENTION[k].test(reply);
@@ -232,7 +299,7 @@ function demoAnalysis(c, state, all, facts) {
       counter: conceded ? "Accept it in writing and check the next statement shows the corrected amount." : LIKELY[k][1],
       strength: conceded || capBreach || (hasLaw && ["cost", "prepayment", "late_interest", "withdrawal"].includes(k)) ? "strong" : hasLaw ? "moderate" : "weak",
       evidence: ["The signed contract and the general terms (ÁSZF)", ...(state.sent ? ["Your complaint and proof of sending"] : []), ...(state.hasReply ? ["The lender's written reply"] : [])],
-      legal_basis: [...(r.legal_basis || []).map(pick), ...(capBreach && capQuote ? [{ source_id: cap.sourceId, quote: capQuote }] : [])].filter((b) => b.source_id),
+      legal_basis: (r.legal_basis || []).map(pick).filter((b) => b.source_id),
     };
   });
   const strong = issues.filter((i) => i.strength === "strong").length;
