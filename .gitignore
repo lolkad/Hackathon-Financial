@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+backend/laws/*/raw/
+backend/laws/*/corpus.json
+backend/laws/*/manual/
+frontend/dist/
