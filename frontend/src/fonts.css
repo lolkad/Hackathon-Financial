@@ -1,0 +1,15 @@
+/* Self-hosted fonts (no request to Google: the product promises not to leak data).
+   Same families and axes the page used from Google Fonts: Bricolage Grotesque (wght + opsz),
+   Hanken Grotesk (wght), Newsreader (wght + opsz, normal + italic). */
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+@import '@fontsource-variable/hanken-grotesk/wght.css';
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/newsreader/opsz-italic.css';
+
+/* Fontsource registers the families as "<Name> Variable". design-system.css (kept identical to
+   docs/design-system/unscrewer.css) asks for the plain names, so only the font stacks are re-pointed. */
+:root {
+  --display: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Hanken Grotesk Variable", "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
+  --doc: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;
+}
