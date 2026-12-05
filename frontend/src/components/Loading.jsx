@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 
 const STEPS = [
-  { at: 0, label: 'Reading the text' },
-  { at: 2, label: 'Replacing personal data with aliases' },
-  { at: 4, label: 'Analysing the contract with AI' },
-  { at: 40, label: 'Ranking the risks' },
+  { at: 0, label: 'Reading contract' },
+  { at: 2, label: 'Protecting personal details' },
+  { at: 4, label: 'Checking terms & costs' },
+  { at: 40, label: 'Highlighting risks & actions' },
 ]
 const EXPECTED = 55 // seconds, measured on the VPS
 
