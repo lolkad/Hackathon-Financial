@@ -48,20 +48,20 @@ export default function DisputeAnalysis({ c, set, country }) {
           <h2>Dispute analysis: you vs. the bank</h2>
           <p className="small muted">Weighs both sides at the case's current stage, with law passages checked word for word. Not legal advice.</p>
         </div>
-        <button className="primary" disabled={busy} onClick={run}>
+        <button className="btn" disabled={busy} onClick={run}>
           {busy ? 'Analysing… (about a minute)' : a ? 'Update analysis' : 'Analyse the dispute'}
         </button>
       </div>
       <label className="small">Your side of the story (optional): what happened, what the bank told you on the phone, payments made…
-        <textarea rows={2} value={c.userNote || ''} onChange={(e) => set({ userNote: e.target.value })} />
+        <textarea className="textarea" rows={2} value={c.userNote || ''} onChange={(e) => set({ userNote: e.target.value })} />
       </label>
-      {error && <div className="alert">{error}</div>}
+      {error && <div className="alert risk" role="alert">{error}</div>}
       {stale && <p className="small warn">The case has moved on since this analysis ({fmtDate(a.at)}). Update it to see where you stand now.</p>}
 
       {a && (
         <>
           <div className={`verdict analysis-verdict sev-${STRENGTH[a.overall_strength][1]}`}>
-            <span className="pill">Overall: {STRENGTH[a.overall_strength][0]}</span>
+            <span className="sev-pill">Overall: {STRENGTH[a.overall_strength][0]}</span>
             <p>{a.summary}</p>
             <p className="small muted">{a.where_you_stand}</p>
           </div>
@@ -82,7 +82,7 @@ export default function DisputeAnalysis({ c, set, country }) {
                 <article key={i.risk_id} className={`issue sev-${sev}`}>
                   <header>
                     <h3>{i.title}</h3>
-                    <span className="pill">{label}</span>
+                    <span className="sev-pill">{label}</span>
                     <span className={`status ${i.status}`}>{STATUS[i.status]}</span>
                   </header>
                   <div className="sides">

@@ -23,7 +23,7 @@ export default function UploadForm({ onSubmit, error, jurisdictions = [], countr
   }
 
   return (
-    <form className="upload" onSubmit={submit}>
+    <form className="upload-form" onSubmit={submit}>
       <h1>Know what you're signing</h1>
       <p className="lead">
         Upload your loan or other contract and we'll show you, in plain English, the risky
@@ -33,7 +33,7 @@ export default function UploadForm({ onSubmit, error, jurisdictions = [], countr
 
       <label className="country">
         <span>Country (which law applies)</span>
-        <select value={country} onChange={(e) => setCountry(e.target.value)}>
+        <select className="select" value={country} onChange={(e) => setCountry(e.target.value)}>
           {(jurisdictions.length ? jurisdictions : [{ code: 'hu', name: 'Hungary', flag: '🇭🇺' }]).map((j) => (
             <option key={j.code} value={j.code}>{j.flag} {j.name}{j.status === 'pilot' ? ' (pilot)' : ''}</option>
           ))}
@@ -41,10 +41,10 @@ export default function UploadForm({ onSubmit, error, jurisdictions = [], countr
         </select>
       </label>
 
-      {error && <div className="alert">{error}</div>}
+      {error && <div className="alert risk" role="alert">{error}</div>}
 
       <label
-        className={`dropzone ${dragging ? 'dragging' : ''} ${files.length ? 'has-file' : ''}`}
+        className={`upload ${dragging ? "drag" : ""} ${files.length ? 'has-file' : ''}`}
         onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
@@ -73,7 +73,7 @@ export default function UploadForm({ onSubmit, error, jurisdictions = [], countr
       {!files.length && (
         <>
           <div className="or">or paste the text</div>
-          <textarea
+          <textarea className="textarea"
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Contract text…"
@@ -83,12 +83,12 @@ export default function UploadForm({ onSubmit, error, jurisdictions = [], countr
       )}
 
       <div className="actions">
-        <button type="submit" className="primary" disabled={!canSubmit}>
+        <button type="submit" className="btn" disabled={!canSubmit}>
           Analyse contract
         </button>
         <button
           type="button"
-          className="ghost"
+          className="btn ghost"
           onClick={() => { setFiles([]); setText(demoContract) }}
         >
           Load demo contract

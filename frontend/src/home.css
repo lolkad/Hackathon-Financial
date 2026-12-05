@@ -1,16 +1,14 @@
 /* Home (landing) page. Scoped under .home so it does not affect the app views. */
 .home {
-  --h-bg:#fafaf8; --h-surface:#fff; --h-ink:#111716; --h-mute:#46524f; --h-line:#e4e7e5;
-  --h-brand:#14532d; --h-brand-ink:#fff; --h-mark:#dcf3e3; --h-mark-ink:#0b2415; --h-onink:#86efac;
-  --h-risk:#b4231c; --h-risk-bg:#fdecea; --h-soft:#f0f3f1;
-  --h-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
-  --h-body:"Hanken Grotesk","Segoe UI",system-ui,sans-serif;
-  --h-doc:"Newsreader",Georgia,"Times New Roman",serif;
-  --h-shadow:0 1px 2px rgba(17,23,22,.05),0 12px 32px rgba(17,23,22,.07);
-  background:var(--h-bg); color:var(--h-ink); font:400 18px/1.65 var(--h-body); -webkit-font-smoothing:antialiased;
+  /* Aliases to the design-system tokens (design-system.css), so the landing page follows light/dark. */
+  --h-bg:var(--bg); --h-surface:var(--surface); --h-ink:var(--ink); --h-mute:var(--mute); --h-line:var(--line);
+  --h-brand:var(--brand); --h-brand-ink:var(--brand-ink); --h-mark:var(--mark); --h-mark-ink:var(--mark-ink); --h-onink:var(--onink);
+  --h-risk:var(--risk); --h-risk-bg:var(--risk-bg); --h-soft:var(--soft);
+  --h-display:var(--display); --h-body:var(--body); --h-doc:var(--doc); --h-shadow:var(--shadow);
+  background:var(--h-bg); color:var(--h-ink); font:400 var(--fs-base)/1.65 var(--h-body);
 }
 .home a{color:inherit}
-.home :focus-visible{outline:3px solid var(--h-brand);outline-offset:3px;border-radius:6px}
+.home :focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
 .home .h-wrap{max-width:1120px;margin:0 auto;padding:0 20px}
 .home h1,.home h2,.home h3{font-family:var(--h-display);line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.02em}
 .home h1{font-size:clamp(2.5rem,6.4vw,4.6rem);font-weight:800}
@@ -37,7 +35,7 @@
 
 /* buttons */
 .home .h-btn{display:inline-flex;align-items:center;gap:8px;font:600 1rem var(--h-body);background:var(--h-brand);color:var(--h-brand-ink);border:0;border-radius:12px;padding:14px 22px;text-decoration:none;cursor:pointer;transition:transform .15s,box-shadow .15s;min-height:48px;box-shadow:0 1px 0 rgba(0,0,0,.15)}
-.home .h-btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(20,83,45,.28)}
+.home .h-btn:hover{transform:translateY(-2px);box-shadow:var(--shadow-btn)}
 .home .h-btn.sm{padding:9px 16px;min-height:40px;font-size:.92rem}
 .home .h-btn.ghost{background:transparent;color:var(--h-ink);border:1.5px solid var(--h-line);box-shadow:none}
 .home .h-btn.ghost:hover{border-color:var(--h-ink)}
@@ -162,3 +160,9 @@
   .home .h-bar{grid-template-columns:84px 1fr 56px}
 }
 @media (prefers-reduced-motion:reduce){.home *{animation:none!important;transition:none!important}}
+
+/* spacing helpers (replace inline styles) */
+.home .mt-28{margin-top:28px}
+.home .m-0{margin:0}
+.home .pt-0{padding-top:0}
+.home .mb-30{margin-bottom:30px}

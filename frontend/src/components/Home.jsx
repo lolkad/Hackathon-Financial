@@ -141,7 +141,7 @@ export default function Home({ onAnalyze, onCalc, onCases, openCount = 0 }) {
         <div className="h-wrap">
           <div className="h-head"><span className="h-eyebrow">Contract analysis</span><h2>Every flag shows what it means and what the law says.</h2><p className="h-lead">Select a highlighted clause. These are example clauses, not a real contract.</p></div>
           <Explorer />
-          <div className="h-cta-row" style={{ marginTop: 28 }}>
+          <div className="h-cta-row mt-28">
             <button className="h-btn" onClick={onAnalyze}>Analyse my contract</button>
           </div>
         </div>
@@ -149,7 +149,7 @@ export default function Home({ onAnalyze, onCalc, onCases, openCount = 0 }) {
 
       <section className="h-sec" id="cost">
         <div className="h-wrap h-cost">
-          <div className="h-head" style={{ margin: 0 }}>
+          <div className="h-head m-0">
             <span className="h-eyebrow">Loan cost check</span>
             <h2>The real cost, recalculated from the contract's own numbers.</h2>
             <p className="h-lead">Banks quote one rate. Unscrewer works out the real annual percentage rate (THM) from the amounts, fees and payments in your contract, and compares it with the legal cap.</p>
@@ -167,7 +167,7 @@ export default function Home({ onAnalyze, onCalc, onCases, openCount = 0 }) {
         </div>
       </section>
 
-      <section className="h-sec" id="dispute" style={{ paddingTop: 0 }}>
+      <section className="h-sec pt-0" id="dispute">
         <div className="h-wrap">
           <div className="h-head"><span className="h-eyebrow">Dispute case</span><h2>When something is wrong, you do not have to figure out the next move alone.</h2></div>
           <ol className="h-flow">
@@ -176,7 +176,7 @@ export default function Home({ onAnalyze, onCalc, onCases, openCount = 0 }) {
             <li><h3>PBT or MNB</h3><p>Escalate to the Financial Arbitration Board (PBT) or the MNB.</p></li>
             <li><h3>Next step</h3><p>Get a recommended next step based on where your case stands.</p></li>
           </ol>
-          <div className="h-cta-row" style={{ marginTop: 28 }}>
+          <div className="h-cta-row mt-28">
             <button className="h-btn ghost" onClick={onCases}>{openCount > 0 ? `Open my disputes (${openCount})` : 'My disputes'}</button>
           </div>
         </div>
@@ -185,7 +185,7 @@ export default function Home({ onAnalyze, onCalc, onCases, openCount = 0 }) {
       <section className="h-sec" id="trust">
         <div className="h-wrap h-trust">
           <div>
-            <div className="h-head" style={{ marginBottom: 30 }}><span className="h-eyebrow">Trust and privacy</span><h2>Built to keep your data yours.</h2></div>
+            <div className="h-head mb-30"><span className="h-eyebrow">Trust and privacy</span><h2>Built to keep your data yours.</h2></div>
             <div className="h-rules">
               <div className="h-rule"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg></i><div><h3>Aliases before AI</h3><p>Personal data is swapped for aliases before anything reaches the AI.</p></div></div>
               <div className="h-rule"><i><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></i><div><h3>Stored in your browser</h3><p>Your dispute cases are stored only in your browser.</p></div></div>
@@ -201,7 +201,7 @@ export default function Home({ onAnalyze, onCalc, onCases, openCount = 0 }) {
         </div>
       </section>
 
-      <section className="h-sec" style={{ paddingTop: 0 }}>
+      <section className="h-sec pt-0">
         <div className="h-wrap">
           <div className="h-head"><span className="h-eyebrow">Who it is for</span><h2>For borrowers who have to work it out alone.</h2></div>
           <div className="h-who">
@@ -221,7 +221,7 @@ export default function Home({ onAnalyze, onCalc, onCases, openCount = 0 }) {
         </div>
       </section>
 
-      <section className="h-sec" style={{ paddingTop: 0 }}>
+      <section className="h-sec pt-0">
         <div className="h-wrap">
           <div className="h-final">
             <h2>Find out what your loan really costs.</h2>

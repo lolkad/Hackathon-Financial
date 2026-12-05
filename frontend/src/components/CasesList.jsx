@@ -15,7 +15,7 @@ export default function CasesList({ cases, onOpen, onNew }) {
       {cases.length === 0 && (
         <div className="card">
           <p>No disputes yet. Analyse a contract, then start a dispute from its risks.</p>
-          <button className="primary" onClick={onNew}>Analyse a contract</button>
+          <button className="btn" onClick={onNew}>Analyse a contract</button>
         </div>
       )}
       {cases.map((c) => {
