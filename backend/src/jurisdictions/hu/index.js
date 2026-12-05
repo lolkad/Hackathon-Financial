@@ -13,9 +13,13 @@ export default {
   // Nemzeti Jogszabálytár (njt.jog.gov.hu); scripts/ingest.js downloads them.
   laws: [
     { id: "fhtv", short: "Fhtv.", title: "2009. évi CLXII. törvény a fogyasztónak nyújtott hitelről", titleEn: "Act CLXII of 2009 on consumer credit", njt: "2009-162-00-00" },
-    { id: "ptk", short: "Ptk.", title: "2013. évi V. törvény a Polgári Törvénykönyvről", titleEn: "Act V of 2013, Civil Code", njt: "2013-5-00-00", keepSections: /^6:/ },
-    { id: "hpt", short: "Hpt.", title: "2013. évi CCXXXVII. törvény a hitelintézetekről és a pénzügyi vállalkozásokról", titleEn: "Act CCXXXVII of 2013 on credit institutions", njt: "2013-237-00-00", keepSections: /^(28[0-9]|29[0-9])(\/[A-Z])?$/ },
+    // Ptk.: Book 6 (contracts, unfair terms, loans, suretyship) and the lien/mortgage rules of Book 5.
+    { id: "ptk", short: "Ptk.", title: "2013. évi V. törvény a Polgári Törvénykönyvről", titleEn: "Act V of 2013, Civil Code", njt: "2013-5-00-00", keepSections: /^(6:\d+|5:(8[6-9]|9\d|1[0-4]\d))(\/[A-Z])?$/ },
+    // Hpt.: the consumer-facing chapters (information, contract form, unilateral changes, complaints).
+    { id: "hpt", short: "Hpt.", title: "2013. évi CCXXXVII. törvény a hitelintézetekről és a pénzügyi vállalkozásokról", titleEn: "Act CCXXXVII of 2013 on credit institutions", njt: "2013-237-00-00", keepSections: /^(2[6-9]\d)(\/[A-Z])?$/ },
     { id: "mnbtv", short: "MNB tv.", title: "2013. évi CXXXIX. törvény a Magyar Nemzeti Bankról", titleEn: "Act CXXXIX of 2013 on the MNB (incl. the Financial Arbitration Board)", njt: "2013-139-00-00" },
+    { id: "thm", short: "THM rendelet", title: "83/2010. (III. 25.) Korm. rendelet a teljes hiteldíj mutató meghatározásáról, számításáról és közzétételéről", titleEn: "Government Decree 83/2010 on calculating the APR (THM)", njt: "2010-83-20-22" },
+    { id: "khr", short: "KHR tv.", title: "2011. évi CXXII. törvény a központi hitelinformációs rendszerről", titleEn: "Act CXXII of 2011 on the Central Credit Information System (KHR)", njt: "2011-122-00-00" },
   ],
 
   // Fixed facts the app uses for deadlines. Each names the source to show the user.
@@ -50,10 +54,27 @@ export default {
     termination: "felmondás azonnali hatály késedelem fizetési felszólítás",
     withdrawal: "elállás tizennégy nap indokolás nélkül",
     prepayment: "előtörlesztés díj költség",
-    collateral: "biztosíték munkabér levonás",
+    collateral: "biztosíték munkabér levonás kezes zálogjog",
     unfair_term: "általános szerződési feltétel tisztességtelen kikötés megismerés",
     late_interest: "késedelmi kamat mértéke",
     complaint: "panasz panaszkezelés válasz harminc nap",
+    arbitration: "Pénzügyi Békéltető Testület eljárás fogyasztó kérelem",
+    credit_registry: "központi hitelinformációs rendszer KHR adatátadás késedelem",
+  },
+
+  // Core sections per risk topic: always sent to the AI when the contract touches the topic
+  // (`detect` runs on the contract text) or a risk has this category. Search adds the rest.
+  coreSections: {
+    cost: { detect: /\bTHM\b|teljes hiteldíj|kezelési díj|folyósítási díj/i, sections: ["fhtv-17/A", "thm-3"] },
+    interest: { detect: /változó kamat|kamat\S*[^.]{0,80}(módosít|emel|változ)/i, sections: ["fhtv-17/B", "ptk-6:104"] },
+    termination: { detect: /felmond/i, sections: ["ptk-6:387"] },
+    withdrawal: { detect: /eláll/i, sections: ["fhtv-21"] },
+    prepayment: { detect: /előtörleszt/i, sections: ["fhtv-23", "fhtv-24"] },
+    late_interest: { detect: /késedelmi kamat/i, sections: ["fhtv-17/F"] },
+    unfair_term: { detect: /ÁSZF|általános szerződési feltétel|illetékesség/i, sections: ["ptk-6:78", "ptk-6:102", "ptk-6:104"] },
+    collateral: { detect: /kezes/i, sections: ["ptk-6:416"] },
+    mortgage: { detect: /zálog/i, sections: ["ptk-5:86"] },
+    complaint: { detect: /panasz/i, sections: ["hpt-288"] },
   },
 
   // Personal-data patterns for this country (used before anything goes to the AI).

@@ -3,9 +3,9 @@
 //   npm run ingest -- hu            download and build
 //   npm run ingest -- hu --offline  rebuild from the saved HTML in laws/<code>/raw/
 //
-// njt.jog.gov.hu serves only the first part of very long laws to visitors who are not logged in
-// (e.g. Ptk., Hpt.). For those, put the official text as plain text in laws/<code>/manual/<law id>.txt
-// (copied from njt while logged in, or from the official PDF); it is used instead of the download.
+// njt.jog.gov.hu sends long laws (Ptk., Hpt.) with empty placeholder blocks that the page fills while
+// you scroll, from /ajax/njtGetBlock.json. We fetch those blocks the same way, so the whole law is indexed.
+// A plain-text copy in laws/<code>/manual/<law id>.txt, if present, is used instead of the download.
 // Expected sections that are still missing fall back to the seed corpus, each marked kind "seed".
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { getJurisdiction } from "../src/jurisdictions/index.js";
@@ -17,12 +17,61 @@ const dir = new URL(`../laws/${code}/`, import.meta.url);
 mkdirSync(new URL("raw/", dir), { recursive: true });
 
 // Sections we expect to find; a missing one usually means the page was cut off or its layout changed.
-const EXPECTED = { fhtv: ["17/A", "17/B", "21", "24"], ptk: ["6:102", "6:103", "6:104"], hpt: ["288"] };
+const EXPECTED = {
+  fhtv: ["17/A", "17/B", "17/F", "21", "24"],
+  ptk: ["6:78", "6:102", "6:103", "6:104", "6:105", "6:186", "6:383"],
+  hpt: ["267", "279", "288"],
+  thm: ["2"],
+  khr: ["11"],
+};
+const UA = { "user-agent": "contract-analyser-ingest/0.1" };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Fills the lazy-loaded blocks of an njt page: each "pH borderStart" placeholder marks a block whose
+// content starts at data-show-order; the block ends where the next one starts.
+async function fillLazyBlocks(html, njtId) {
+  const re = /<div id="([^"]+)" class="pH borderStart" data-show-order="(\d+)"[^>]*>/g;
+  const marks = [...html.matchAll(re)];
+  if (!marks.length) return html;
+  const lastAttr = html.match(/data-last-show-order="(\d+)"/);
+  const parts = [];
+  let pos = 0;
+  for (let i = 0; i < marks.length; i++) {
+    const start = +marks[i][2];
+    const last = i + 1 < marks.length ? +marks[i + 1][2] - 1 : lastAttr ? +lastAttr[1] : start + 999;
+    let block = "";
+    for (let attempt = 1; attempt <= 3 && !block; attempt++) {
+      try {
+        const res = await fetch("https://njt.jog.gov.hu/ajax/njtGetBlock.json", {
+          method: "POST",
+          headers: { ...UA, "content-type": "application/json; charset=utf-8", "x-requested-with": "XMLHttpRequest" },
+          body: JSON.stringify({ documentId: njtId, data: [{ start, last }] }),
+        });
+        if (res.ok) block = await res.text();
+      } catch { /* retry */ }
+      if (!block) await sleep(1000 * attempt);
+    }
+    if (!block) throw new Error(`block ${start}-${last} of ${njtId} could not be loaded`);
+    parts.push(html.slice(pos, marks[i].index), block);
+    pos = marks[i].index;
+    process.stdout.write(".");
+    await sleep(150);
+  }
+  parts.push(html.slice(pos));
+  process.stdout.write(` ${marks.length} blocks `);
+  return parts.join("");
+}
 const MAX_CHARS = 3000;
 
 function htmlToText(html) {
+  // The law ends where the page's side panels start; the rest is navigation and the cookie banner.
+  const end = html.indexOf('<div class="versionWindow');
+  if (end > 0) html = html.slice(0, end);
   return html
     .replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, "")
+    // Footnote markers ("288. §832 (1)833") and the footnote texts would break word-for-word quotes.
+    .replace(/<sup class="fnSup"[^>]*>[\s\S]*?<\/sup>/gi, "")
+    .replace(/<div class="footnote"[^>]*>[\s\S]*?<\/div>/gi, "")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|div|h\d|li|tr|section|article)>/gi, "\n")
     .replace(/<[^>]+>/g, "")
@@ -34,19 +83,24 @@ function htmlToText(html) {
     .trim();
 }
 
+// Sections start with "12. §", "6:102. §" or "17/A. §"; annexes with "1. melléklet a ..." (section "M1").
 function splitSections(text) {
-  const re = /^\s*(\d+(?::\d+)?(?:\/[A-Z]{1,2})?)\.\s*§/gm;
+  const re = /^\s*(?:(\d+(?::\d+)?(?:\/[A-Z]{1,2})?)\.\s*§|(\d+)\. melléklet az? )/gm;
   const marks = [...text.matchAll(re)];
   return marks.map((m, i) => ({
-    section: m[1],
-    text: text.slice(m.index, i + 1 < marks.length ? marks[i + 1].index : undefined).trim(),
+    section: m[1] || `M${m[2]}`,
+    // Headings of the next part ("HETEDIK KÖNYV", "I. CÍM") come before its first section; drop them here.
+    text: text.slice(m.index, i + 1 < marks.length ? marks[i + 1].index : undefined).trim()
+      .replace(/(\n[^\n\p{Ll}]*)+$/u, ""),
   }));
 }
 
-// Long sections are split at their numbered paragraphs "(1)", "(2)" ...
+// Long sections are split at their numbered paragraphs "(1)", "(2)" ..., or at line breaks if a
+// single paragraph is still too long (e.g. long lists of definitions).
 function chunkSection(sec) {
   if (sec.text.length <= MAX_CHARS) return [{ ...sec, para: null }];
-  const parts = sec.text.split(/\n(?=\(\d+[a-z]?\)\s)/);
+  const parts = sec.text.split(/\n(?=\(\d+[a-z]?\)\s)/)
+    .flatMap((p) => (p.length > MAX_CHARS ? p.split("\n") : [p]));
   const out = [];
   let buf = "";
   for (const p of parts) {
@@ -74,15 +128,14 @@ for (const law of j.laws) {
     html = readFileSync(rawFile, "utf8");
   } else {
     process.stdout.write(`Downloading ${law.short} ${url} ... `);
-    const res = await fetch(url, { headers: { "user-agent": "contract-analyser-ingest/0.1" } });
+    const res = await fetch(url, { headers: UA });
     if (!res.ok) { console.log(`HTTP ${res.status}`); problems++; continue; }
-    html = await res.text();
+    html = await fillLazyBlocks(await res.text(), law.njt);
     writeFileSync(rawFile, html);
     console.log(`${(html.length / 1024).toFixed(0)} KB`);
   }
   const text = html === null ? readFileSync(manualFile, "utf8") : htmlToText(html);
   const effective = html === null ? null : (html.match(/(\d{4}\.\s?\d{2}\.\s?\d{2}\.)\s*[-–]/) || [])[1] || null;
-  if (html && /lazyModeLoggedOut/.test(html)) console.log(`  ${law.short}: the site served only part of this law (not logged in).`);
   let sections = splitSections(text);
   if (law.keepSections) sections = sections.filter((s) => law.keepSections.test(s.section));
   // Keep the first occurrence of each section number (tables of contents can repeat headings).
@@ -94,7 +147,7 @@ for (const law of j.laws) {
         id: `${law.id}-${c.section}${c.para ? `-p${c.para}` : ""}`,
         law: law.id,
         lawTitle: `${law.short} – ${law.title}`,
-        ref: `${law.short} ${c.section}. §${c.para ? ` (part ${c.para})` : ""}`,
+        ref: `${law.short} ${c.section.startsWith("M") ? `${c.section.slice(1)}. melléklet` : `${c.section}. §`}${c.para ? ` (part ${c.para})` : ""}`,
         section: c.section,
         text: c.text,
         url,

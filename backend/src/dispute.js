@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { pseudonymize } from "./pseudonymize.js";
 import { demoMode, AnalysisError } from "./analyze.js";
 import { getJurisdiction } from "./jurisdictions/index.js";
-import { retrieve, sourcesBlock, verifyCitations, loadCorpus } from "./rag/index.js";
+import { retrieve, sourcesBlock, verifyCitations, loadCorpus, coreSectionIds } from "./rag/index.js";
 
 const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
 const str = { type: "string" };
@@ -83,7 +83,8 @@ function sourcesFor(j, risks, extra = "") {
     j.topicQueries.complaint,
     extra,
   ];
-  return retrieve(j.code, queries, { perQuery: 3, limit: 10 });
+  const pin = coreSectionIds(j, { topics: [...risks.map((r) => r.category), "complaint"] });
+  return retrieve(j.code, queries, { perQuery: 3, limit: 14, pin, maxPinned: 8 });
 }
 
 function withVerifiedBasis(out, sources, j) {

@@ -19,20 +19,40 @@ export function loadCorpus(code) {
   return entry;
 }
 
-// Runs several queries and merges the results (best score per section).
-export function retrieve(code, queries, { perQuery = 4, limit = 14 } = {}) {
-  const corpus = loadCorpus(code);
-  const best = new Map();
-  for (const q of queries.filter((x) => x && x.trim())) {
-    for (const { index, score } of corpus.index.search(q, perQuery)) {
-      const prev = best.get(index) || 0;
-      best.set(index, Math.max(prev, score) + (prev ? 0.5 : 0)); // small bonus when several queries agree
-    }
+// All chunks of a section ("fhtv-24" also matches "fhtv-24-p1", "fhtv-24-p2").
+export const chunksFor = (code, sectionId) =>
+  loadCorpus(code).chunks.filter((ch) => ch.id === sectionId || ch.id.startsWith(`${sectionId}-p`));
+
+// Core sections of the topics a text touches, from the country's `coreSections`
+// (e.g. any loan contract that mentions prepayment gets the prepayment rule).
+export function coreSectionIds(j, { text = "", topics = [] } = {}) {
+  const ids = [];
+  for (const [topic, def] of Object.entries(j.coreSections || {})) {
+    if (topics.includes(topic) || (text && def.detect.test(text))) ids.push(...def.sections);
   }
-  return [...best.entries()]
+  return [...new Set(ids)];
+}
+
+// Runs several queries and merges them by reciprocal rank fusion, so every query's best match
+// gets a fair chance instead of a few generic sections that weakly match many queries.
+// `pin` lists section ids that always come first (they count toward `limit`, at most `maxPinned`).
+export function retrieve(code, queries, { perQuery = 4, limit = 14, pin = [], maxPinned = 10 } = {}) {
+  const corpus = loadCorpus(code);
+  const pinned = [...new Set(pin)].flatMap((id) => chunksFor(code, id)).slice(0, maxPinned);
+  const pinnedIds = new Set(pinned.map((c) => c.id));
+  const fused = new Map();
+  for (const q of queries.filter((x) => x && x.trim())) {
+    corpus.index.search(q, perQuery).forEach(({ index }, rank) => {
+      fused.set(index, (fused.get(index) || 0) + 1 / (rank + 3));
+    });
+  }
+  const found = [...fused.entries()]
     .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([index], i) => ({ sourceId: `S${i + 1}`, ...corpus.chunks[index] }));
+    .map(([index]) => corpus.chunks[index])
+    .filter((c) => !pinnedIds.has(c.id));
+  return [...pinned, ...found]
+    .slice(0, Math.max(limit, pinned.length))
+    .map((c, i) => ({ sourceId: `S${i + 1}`, ...c }));
 }
 
 export const sourcesBlock = (sources) =>

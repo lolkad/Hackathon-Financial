@@ -4,7 +4,7 @@ import { analysisSchema } from "./schema.js";
 import { systemPrompt, userPrompt } from "./prompt.js";
 import { pseudonymize } from "./pseudonymize.js";
 import { getJurisdiction } from "./jurisdictions/index.js";
-import { retrieve, sourcesBlock, verifyCitations, loadCorpus } from "./rag/index.js";
+import { retrieve, sourcesBlock, verifyCitations, loadCorpus, coreSectionIds } from "./rag/index.js";
 
 const SAMPLE = JSON.parse(readFileSync(new URL("./sample-response.json", import.meta.url), "utf8"));
 const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
@@ -25,6 +25,10 @@ export function contractQueries(text, j) {
   const paragraphs = text.split(/\n\s*\n|\n(?=\d+\.\d*\.?\s)/).map((p) => p.trim()).filter((p) => p.length > 40);
   return [...paragraphs, ...Object.values(j.topicQueries)];
 }
+
+// Core sections for the topics the contract touches, then the best search matches.
+export const retrieveForContract = (text, j) =>
+  retrieve(j.code, contractQueries(text, j), { pin: coreSectionIds(j, { text }), maxPinned: 12, limit: 20 });
 
 // Replaces the AI's raw citations with verified ones (or none) on every risk.
 export function attachLegalBasis(analysis, sources, corpusKind) {
@@ -47,7 +51,7 @@ export async function analyzeContract(text, { extraNames = [], country } = {}) {
 
   // Personal data -> aliases. Only the aliased text leaves this server.
   const pseudo = pseudonymize(text, j.pii, extraNames);
-  const sources = retrieve(j.code, contractQueries(pseudo.text, j));
+  const sources = retrieveForContract(pseudo.text, j);
   const privacy = { replaced: pseudo.summary, aiSawText: pseudo.text };
   const meta = {
     country: j.code,

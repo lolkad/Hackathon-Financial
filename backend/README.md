@@ -27,16 +27,22 @@ For the frontend: highlight each `analysis.risks[i].quote` inside `text` (exact 
 ## Countries and laws (RAG)
 Everything country-specific is in `src/jurisdictions/<code>/index.js` (Hungary: `hu`): which laws to index, deadlines, help links, personal-data patterns, extra search terms and prompt notes. To add a country, copy the folder and register it in `src/jurisdictions/index.js`.
 
-Law texts: `npm run ingest -- hu` downloads the statutes listed in the country file from njt.jog.gov.hu, splits them into sections and writes `laws/hu/corpus.json` (raw HTML kept in `laws/hu/raw/`). It prints how many sections it found and warns if an expected one (e.g. Fhtv. 24. §) is missing. Limitation found on the first real run: njt.jog.gov.hu gives visitors who are not logged in only the first part of very long laws (Ptk. stopped at 4:69. §, Hpt. at 152. §). For those, save the official text as plain text in `laws/hu/manual/ptk.txt` / `hpt.txt` (copied from njt while logged in, or from the official PDF) and run the ingest again; it uses the manual file instead of the download. Any expected section still missing is filled from the seed set and marked `kind: "seed"` on that section, and the app labels it as development text.
+Law texts: `npm run ingest -- hu` downloads the statutes listed in the country file from njt.jog.gov.hu, splits them into sections (and annexes, e.g. `THM rendelet 1. melléklet`) and writes `laws/hu/corpus.json` (raw HTML kept in `laws/hu/raw/`; `--offline` rebuilds from it). For long laws njt sends only placeholders for most of the text and the page fills them while you scroll from `/ajax/njtGetBlock.json`; the ingest requests those blocks the same way, so Ptk. and Hpt. come in full without logging in. Footnote markers and the site's menus are removed so the AI's quotes can be checked word for word. It prints the section count per law and warns if an expected section (e.g. Fhtv. 24. §) is missing. A plain-text copy in `laws/hu/manual/<law id>.txt` is used instead of the download if present, and an expected section that is still missing is filled from the seed set and marked `kind: "seed"`.
+
+Hungarian law set (Dec 2026, 1148 sections): Fhtv. (consumer credit, full), Ptk. Book 6 (contracts, unfair terms, loans, suretyship) and the lien rules of Book 5 (5:86-5:149), Hpt. 260-299. § (customer information, contract form, complaints), MNB tv. (incl. the Financial Arbitration Board), 83/2010 Korm. rendelet (THM calculation, incl. the formula annex), KHR tv. (central credit register).
 
 Until the first ingest runs, `laws/hu/corpus.seed.json` is used: a small hand-written development set, NOT official text; the app labels it as such.
 
 How a finding gets its legal proof:
 1. The contract (already aliased) is split into paragraphs; each paragraph plus the country's topic terms is a search query.
-2. `src/rag/bm25.js` (in-memory BM25, no database or extra service) returns the best law sections; up to 14 go into the prompt as numbered `<legal_sources>`.
-3. The AI must back each risk with `legal_basis: [{ source_id, quote }]`, quoting the passage exactly, and may not state legal limits from memory.
-4. The server checks every quote word for word against the law text (`verifyCitations`). Anything that does not match is dropped and counted in `analysis._citations.rejected`. Each surviving item carries `ref`, `law`, `quote`, `url` and the full `sectionText`.
+2. `src/rag/bm25.js` (in-memory BM25, no database or extra service; light Hungarian stemmer plus word pairs so phrases like "késedelmi kamat" count) returns the best sections per query, and the queries are merged by reciprocal rank fusion.
+3. Core sections come first: the country file's `coreSections` maps each risk topic to the sections a lawyer would cite (e.g. prepayment -> Fhtv. 23-24. §) and a pattern that detects the topic in the contract. Up to 20 passages go into the prompt as numbered `<legal_sources>`. The dispute features pin the core sections of the risks' categories the same way.
+4. The AI must back each risk with `legal_basis: [{ source_id, quote }]`, quoting the passage exactly, and may not state legal limits from memory.
+5. The server checks every quote word for word against the law text (`verifyCitations`). Anything that does not match is dropped and counted in `analysis._citations.rejected`. Each surviving item carries `ref`, `law`, `quote`, `url` and the full `sectionText`.
 The complaint letter and the reply review use the same retrieval and checking.
+
+`npm run eval:rag` checks retrieval on typical loan clauses (which section ranks first) and on the demo contract (does every risky clause get a relevant section in the prompt). Run it after changing the corpus or the search.
+
 
 `GET /api/jurisdictions` → countries, laws, deadlines, help links and the corpus status. `POST /api/analyze` also takes `country` (default `hu`) and returns `meta` (country, corpus kind, passages used).
 
