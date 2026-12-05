@@ -32,9 +32,8 @@ export function termsToForm(t) {
 // Sent as text, not numbers: the date picks the half-year's legal cap, the rate type matters for the prepayment fee.
 const TEXT_KEYS = ['contractDate', 'rateType']
 
-const DEMO = termsToForm({ principal: 1500000, term_months: 48, monthly_payment: 56900, upfront_fees: 75000, monthly_fees: 2490, monthly_insurance: 3900, nominal_rate_pct: 29.9, stated_thm_pct: 39.9, late_interest_pct: 60, prepayment_fee_pct: 5, contract_date: '2026-11-20', rate_type: 'variable' })
-
-export default function Calculator({ initial, country, fromContract }) {
+// The loan cost view of an analysed contract: figures come from the analysis, the user can correct them.
+export default function Calculator({ initial, country }) {
   const [form, setForm] = useState(() => ({ ...Object.fromEntries([...FIELDS.map((f) => f.key), ...TEXT_KEYS].map((k) => [k, ''])), ...(initial || {}) }))
   const [res, setRes] = useState(null)
   const [error, setError] = useState('')
@@ -53,11 +52,7 @@ export default function Calculator({ initial, country, fromContract }) {
 
   return (
     <div className="calc-page">
-      <div>
-        <h1>What does this loan really cost?</h1>
-        <p className="lead">Enter the numbers from the loan contract. We compute the real THM (total annual cost) from the money you actually get and pay, including the fees the contract leaves out, and check it against the legal limits.</p>
-        {fromContract && <p className="small muted">Filled in from the contract you analysed. Check the numbers, then recalculate.</p>}
-      </div>
+      <p className="lead">We took these figures from your contract and computed the real THM (total annual cost) from the money you actually get and pay, including fees the contract leaves out. If a figure is wrong, correct it and recalculate.</p>
 
       <div className="calc-grid">
         <form className="card calc-form" onSubmit={(e) => { e.preventDefault(); run() }}>
@@ -86,13 +81,12 @@ export default function Calculator({ initial, country, fromContract }) {
           </label>
           {error && <div className="alert risk" role="alert">{error}</div>}
           <div className="actions">
-            <button className="btn" type="submit">Calculate</button>
-            <button className="btn ghost" type="button" onClick={() => { setForm(DEMO); run(DEMO) }}>Demo loan</button>
+            <button className="btn" type="submit">Recalculate</button>
           </div>
         </form>
 
         <div className="calc-out">
-          {!res && <div className="card muted">The result appears here. Nothing you type is stored.</div>}
+          {!res && <div className="card muted">Some figures are missing from the contract. Fill in the starred fields, then recalculate. Nothing you type is stored.</div>}
           {res && (
             <>
               <section className={`card verdict-mini ${fails ? 'sev-high' : 'sev-low'}`}>

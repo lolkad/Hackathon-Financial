@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import ContractView, { sevClass, cleanText } from './ContractView.jsx'
 import LegalBasis from './LegalBasis.jsx'
+import Calculator, { termsToForm } from './Calculator.jsx'
 
 const RISK_LABEL = { high: 'High risk', medium: 'Medium risk', low: 'Low risk' }
 const TYPE_LABEL = {
@@ -9,12 +10,15 @@ const TYPE_LABEL = {
   BANK_ACCOUNT: 'bank account number', IBAN: 'IBAN', DATE_OF_BIRTH: 'date of birth',
 }
 
-export default function Results({ data, onReset, onStartCase, onOpenCalc }) {
+export default function Results({ data, onReset, onStartCase, country }) {
   const { text, analysis: a, privacy, meta } = data
   const [activeId, setActiveId] = useState(null)
   const [picked, setPicked] = useState(() => new Set(a.risks.filter((r) => r.severity === 'high').map((r) => r.id)))
   const toggle = (id) => setPicked((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n })
   const shown = cleanText(text)
+  const isLoan = !!a.loan_terms?.is_loan
+  const [tab, setTab] = useState('risks')
+  const showCost = () => { setTab('cost'); document.getElementById('result-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
 
   function select(id, target) {
     setActiveId(id)
@@ -39,8 +43,8 @@ export default function Results({ data, onReset, onStartCase, onOpenCalc }) {
           )}
         </div>
         <div className="verdict-actions">
-          {a.loan_terms?.is_loan && <button className="btn" onClick={onOpenCalc}>Check the real cost →</button>}
-          <button className="btn ghost" onClick={onReset}>New contract</button>
+          {isLoan && <button className="btn" onClick={showCost}>See the real cost →</button>}
+          <button className="btn ghost" onClick={onReset}>New analysis</button>
         </div>
       </section>
 
@@ -56,6 +60,21 @@ export default function Results({ data, onReset, onStartCase, onOpenCalc }) {
         </section>
       )}
 
+      {isLoan && (
+        <div className="tabs" role="tablist" id="result-tabs">
+          <button role="tab" id="tab-risks" aria-controls="panel-risks" aria-selected={tab === 'risks'} onClick={() => setTab('risks')}>Risks ({a.risks.length})</button>
+          <button role="tab" id="tab-cost" aria-controls="panel-cost" aria-selected={tab === 'cost'} onClick={() => setTab('cost')}>Real loan cost</button>
+        </div>
+      )}
+
+      {/* Both panels stay mounted so the calculator keeps its figures when switching tabs. */}
+      {isLoan && (
+        <div role="tabpanel" id="panel-cost" aria-labelledby="tab-cost" hidden={tab !== 'cost'}>
+          <Calculator initial={termsToForm(a.loan_terms)} country={meta?.country || country} />
+        </div>
+      )}
+
+      <div role="tabpanel" id="panel-risks" aria-labelledby="tab-risks" hidden={isLoan && tab !== 'risks'} className="results-panel">
       <div className="split">
         <section className="risks">
           <h2>Watch out for these ({a.risks.length})</h2>
@@ -110,6 +129,8 @@ export default function Results({ data, onReset, onStartCase, onOpenCalc }) {
           </ul>
         </section>
       )}
+
+      </div>
 
       {privacy && (
         <section className="card privacy">
