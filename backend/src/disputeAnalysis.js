@@ -5,7 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { pseudonymize } from "./pseudonymize.js";
 import { demoMode, AnalysisError } from "./analyze.js";
 import { getJurisdiction } from "./jurisdictions/index.js";
-import { retrieve, sourcesBlock, verifyCitations, loadCorpus } from "./rag/index.js";
+import { retrieve, sourcesBlock, verifyCitations, loadCorpus, coreSectionIds, chunksFor } from "./rag/index.js";
 import { calculateLoan } from "./calc/loan.js";
 
 const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
@@ -159,9 +159,6 @@ function checksByRisk(risks, facts) {
   return out;
 }
 
-const chunksFor = (code, sectionId) =>
-  loadCorpus(code).chunks.filter((ch) => ch.id === sectionId || ch.id.startsWith(`${sectionId}-p`));
-
 // A verbatim phrase from the passage, preferring the sentence that holds the keyword.
 function quoteFrom(text, words = []) {
   const t = text.replace(/\s+/g, " ");
@@ -193,7 +190,8 @@ function sourcesFor(j, c, pinnedIds = []) {
     "békéltető testület eljárás fogyasztó kérelem",
     (c.reply || "").slice(0, 2000),
   ];
-  const found = retrieve(j.code, queries, { perQuery: 3, limit: 14 }).filter((ch) => !pinnedSet.has(ch.id));
+  const core = coreSectionIds(j, { topics: c.risks.map((r) => r.category) });
+  const found = retrieve(j.code, queries, { perQuery: 3, limit: 14, pin: core, maxPinned: 6 }).filter((ch) => !pinnedSet.has(ch.id));
   return [...pinned, ...found].slice(0, Math.max(14, pinned.length + 6)).map((ch, i) => ({ ...ch, sourceId: `S${i + 1}` }));
 }
 
