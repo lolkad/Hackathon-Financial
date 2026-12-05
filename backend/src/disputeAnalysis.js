@@ -7,12 +7,16 @@ import { demoMode, AnalysisError } from "./analyze.js";
 import { getJurisdiction } from "./jurisdictions/index.js";
 import { retrieve, sourcesBlock, verifyCitations, loadCorpus, coreSectionIds, chunksFor } from "./rag/index.js";
 import { calculateLoan } from "./calc/loan.js";
+import { caseTimeline } from "./timeline.js";
 
 const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
 const DAY = 864e5;
 const str = { type: "string" };
 const strs = { type: "array", items: str };
-const level = { type: "string", enum: ["strong", "moderate", "weak"] };
+// How far the law passages back the consumer on a point. Deliberately not a win/lose estimate:
+// the app never predicts outcomes (SPEC 4.3, 6.6).
+const SUPPORT = ["law_supports_you", "partly", "unclear"];
+const support = { type: "string", enum: SUPPORT };
 const PATHS = ["send_complaint", "wait", "negotiate", "new_complaint", "pbt", "mnb", "court", "close"];
 
 const schema = {
@@ -20,7 +24,6 @@ const schema = {
   properties: {
     summary: str,
     where_you_stand: str,
-    overall_strength: level,
     issues: {
       type: "array",
       items: {
@@ -33,14 +36,14 @@ const schema = {
           bank_argument: str,
           bank_argument_source: { type: "string", enum: ["stated", "likely"] },
           counter: str,
-          strength: level,
+          support: support,
           evidence: strs,
           legal_basis: {
             type: "array",
             items: { type: "object", properties: { source_id: str, quote: str }, required: ["source_id", "quote"], additionalProperties: false },
           },
         },
-        required: ["risk_id", "title", "status", "your_argument", "bank_argument", "bank_argument_source", "counter", "strength", "evidence", "legal_basis"],
+        required: ["risk_id", "title", "status", "your_argument", "bank_argument", "bank_argument_source", "counter", "support", "evidence", "legal_basis"],
         additionalProperties: false,
       },
     },
@@ -50,11 +53,11 @@ const schema = {
     next_steps: strs,
     watch_out: strs,
   },
-  required: ["summary", "where_you_stand", "overall_strength", "issues", "settlement", "recommended_path", "path_reason", "next_steps", "watch_out"],
+  required: ["summary", "where_you_stand", "issues", "settlement", "recommended_path", "path_reason", "next_steps", "watch_out"],
   additionalProperties: false,
 };
 
-const system = (j) => `You analyse a dispute between a consumer and their bank or lender in ${j.name}, to help a consumer who cannot afford a lawyer. You get the case's life path (disputed contract clauses, what was sent, the institution's reply if any, deadlines, escalation), facts computed by the app, and numbered law passages. Answer in plain, calm English. You are not a lawyer and this is not legal advice; be honest about weak points, the consumer is better served by realism than by false hope.
+const system = (j) => `You analyse a dispute between a consumer and their bank or lender in ${j.name}, to help a consumer who cannot afford a lawyer. You get the case's life path (disputed contract clauses, what was sent, the institution's reply if any, deadlines, escalation), facts computed by the app, and numbered law passages. Answer in plain, calm English. You are not a lawyer and this is not legal advice; be honest about weak points, the consumer is better served by realism than by false hope. Never predict the outcome or the chances ("you will win", "likely to succeed", percentages); say what the law passages and the documents show and what is still unclear.
 ${j.promptNotes}
 
 Rules:
@@ -62,15 +65,16 @@ Rules:
 2. "status": "conceded" if the institution's reply accepted this point, "disputed" if it rejected or contested it, "not_answered" if there is no reply yet or the reply ignored the point.
 3. "your_argument": the consumer's strongest argument for this point. "bank_argument": the institution's position. If the reply states it, summarise that and set "bank_argument_source" to "stated"; otherwise give the argument a lender would most likely make and set it to "likely". Never present a likely argument as something the institution said.
 4. "counter": how the consumer can answer the institution's argument. "evidence": 1-3 documents or facts the consumer should have ready.
-5. "strength": how well the consumer's position holds on this point, given the law passages and facts. "strong" only when a cited passage directly supports it. Do not give percentages.
+5. "support": "law_supports_you" only when a passage you cite in "legal_basis" directly supports the consumer's reading of this point (or the institution conceded it); "partly" when a passage is relevant but does not settle the point; "unclear" when no passage addresses it or it depends on facts not given. The server turns "law_supports_you" into "unclear" if none of your quotes passes the check.
 6. Use the computed figures exactly as given; do not calculate new numbers. When a failed check names a passage and a disputed clause, that issue's "legal_basis" must cite that passage first, and its argument should use that check's figures.
 7. "where_you_stand": one or two sentences on the case's current stage and deadlines.
-8. "settlement": what a realistic fair outcome or compromise looks like.
-9. "recommended_path": send_complaint (no complaint sent yet), wait (the reply deadline is still running), negotiate (close to agreement), new_complaint (ask again with clarifications), pbt (contract dispute remains: Financial Arbitration Board, free), mnb (the institution broke a rule, e.g. missed the deadline or ignored points), court (only if PBT/MNB are exhausted or unsuitable; mention free legal aid), close (solved). "path_reason" says why.
+8. "settlement": what the consumer can reasonably ask for (e.g. recalculation, refund of a fee, removing a clause). It is a request to make, not a prediction of the result.
+9. "recommended_path": send_complaint (no complaint sent yet), wait (the reply deadline is still running), negotiate (close to agreement), new_complaint (ask again with clarifications), pbt (contract dispute remains: Financial Arbitration Board, out of court), mnb (the institution broke a rule, e.g. missed the deadline or ignored points), court (only if PBT/MNB are exhausted or unsuitable; suggest asking about legal aid), close (solved). "path_reason" says why.
 10. "next_steps": 2-4 concrete actions. "watch_out": 1-3 things that could hurt the consumer (e.g. stopping payments, missing deadlines, going to court during a PBT procedure).
 11. Aliases like [PERSON_1] stand for personal data; keep them exactly as written.
 12. Legal basis: make legal statements ONLY from the passages in <legal_sources>, never from memory. Per issue, list in "legal_basis" the passages you relied on: "source_id" (e.g. "S2") and "quote", a short phrase (8-200 characters) copied exactly from that passage. The server checks every quote against the law text and drops any that do not match.
-Deadlines used by the app: the institution must answer a written complaint within ${j.deadlines.bankReplyDays.value} days (${j.deadlines.bankReplyDays.source}); the arbitration board closes its procedure within ${j.deadlines.arbitrationDays.value} days (${j.deadlines.arbitrationDays.source}).`;
+Deadlines used by the app: ${Object.values(j.deadlines).map((d) => `${d.note} (${d.source})`).join(" ")}
+When the case state below gives a "rule-based next step", use that as "recommended_path".`;
 
 // Loan figures from the contract terms, computed by the app (never by the AI).
 function loanFacts(t, code) {
@@ -96,7 +100,9 @@ function caseState(c, j, now = Date.now()) {
   const s = { stage: c.stage || "letter", sent: !!c.sentAt };
   if (c.sentAt) {
     s.daysSinceSent = Math.floor((now - new Date(c.sentAt)) / DAY);
-    s.replyDeadlineDaysLeft = j.deadlines.bankReplyDays.value - s.daysSinceSent;
+    // The reply deadline runs from receipt; without a delivery date the sending date stands in.
+    const start = c.receivedAt || c.sentAt;
+    s.replyDeadlineDaysLeft = j.deadlines.bankReplyDays.value - Math.floor((now - new Date(start)) / DAY);
   }
   s.hasReply = (c.reply || "").trim().length >= 20;
   if (c.escalation?.type) {
@@ -123,6 +129,7 @@ function describeCase(c, state, facts, byRisk = new Map(), sources = []) {
         : "- No complaint sent yet.",
       state.escalation && `- Escalation: ${state.escalation}${state.daysSinceFiled != null ? `, filed ${state.daysSinceFiled} day(s) ago` : ", not filed yet"}${state.pbtDaysLeft != null ? `, ${state.pbtDaysLeft} day(s) left of the arbitration deadline` : ""}.`,
       c.outcome && `- Outcome so far: ${c.outcome}`,
+      state.next && `- Rule-based next step: ${state.next.path} (${state.next.rule}).`,
     ].filter(Boolean).join("\n"),
     ["Timeline:", ...(c.events || []).map((e) => `- ${String(e.at).slice(0, 10)}: ${e.text}`)].join("\n"),
   ];
@@ -235,15 +242,25 @@ function verifyIssues(out, sources, j) {
   const issues = out.issues.map((i) => {
     const v = verifyCitations(i.legal_basis, sources, kind);
     rejected += v.rejected;
-    return { ...i, legal_basis: v.verified };
+    // "The law supports you" needs a verified quote (or the institution's concession) behind it.
+    const unsupported = i.support === "law_supports_you" && !v.verified.length && i.status !== "conceded";
+    return { ...i, legal_basis: v.verified, support: unsupported ? "unclear" : i.support, ...(unsupported && { support_note: "No law quote passed the word-for-word check for this point." }) };
   });
-  return { ...out, issues, _citations: { rejected } };
+  const count = (f) => issues.filter(f).length;
+  // Counts instead of an overall verdict.
+  const overview = {
+    law_supports_you: count((i) => i.support === "law_supports_you"), partly: count((i) => i.support === "partly"), unclear: count((i) => i.support === "unclear"),
+    conceded: count((i) => i.status === "conceded"), disputed: count((i) => i.status === "disputed"), not_answered: count((i) => i.status === "not_answered"),
+  };
+  return { ...out, issues, overview, _citations: { rejected } };
 }
 
 export async function analyzeDispute({ case: c, country } = {}) {
   if (!c || !Array.isArray(c.risks) || !c.risks.length) throw new AnalysisError("This dispute has no disputed clauses to analyse.", 422);
   const j = getJurisdiction(country || c.country);
   const state = caseState(c, j);
+  const timeline = caseTimeline(c, j);
+  state.next = timeline.next;
   const facts = loanFacts(c.loanTerms, j.code);
   const byRisk = checksByRisk(c.risks, facts);
   const pinnedIds = (facts?.failed || []).map((f) => f.sectionId).filter(Boolean);
@@ -252,12 +269,20 @@ export async function analyzeDispute({ case: c, country } = {}) {
   if (demoMode()) {
     const all = loadCorpus(j.code).chunks.map((ch, i) => ({ sourceId: `D${i}`, ...ch }));
     const demo = demoAnalysis(c, state, all, facts);
-    return { ...verifyIssues({ ...demo, issues: ensureCapBasis(demo.issues, byRisk, all) }, all, j), state, figures, _source: "demo" };
+    return withRules({ ...verifyIssues({ ...demo, issues: ensureCapBasis(demo.issues, byRisk, all) }, all, j), state, figures, timeline, _source: "demo" });
   }
   const sources = sourcesFor(j, c, pinnedIds);
   const pseudo = pseudonymize(describeCase(c, state, facts, byRisk, sources), j.pii, [c.details?.name].filter(Boolean));
   const out = pseudo.restore(await callClaude(system(j), `${sourcesBlock(sources)}\n\nAnalyse this dispute.\n\n${pseudo.text}`));
-  return { ...verifyIssues({ ...out, issues: ensureCapBasis(out.issues, byRisk, sources) }, sources, j), state, figures, privacy: { replaced: pseudo.summary }, _source: "ai" };
+  return withRules({ ...verifyIssues({ ...out, issues: ensureCapBasis(out.issues, byRisk, sources) }, sources, j), state, figures, timeline, privacy: { replaced: pseudo.summary }, _source: "ai" });
+}
+
+// Where plain rules decide the next step (no complaint yet, deadline running, no answer in time),
+// they win over the AI's choice.
+function withRules(a) {
+  const next = a.timeline.next;
+  if (!next || next.path === a.recommended_path) return { ...a, path_source: next ? "rule" : "ai" };
+  return { ...a, recommended_path: next.path, path_reason: next.reason, path_source: "rule" };
 }
 
 // ---- Demo answer (no API key or DEMO_MODE=1): built from the case itself, so it follows the life path.
@@ -295,12 +320,12 @@ function demoAnalysis(c, state, all, facts) {
       bank_argument: conceded ? "The lender accepted this point in its reply." : stated ? "In its reply the lender says the term is in the general terms (ÁSZF) you accepted by signing." : LIKELY[k][0],
       bank_argument_source: conceded || stated ? "stated" : "likely",
       counter: conceded ? "Accept it in writing and check the next statement shows the corrected amount." : LIKELY[k][1],
-      strength: conceded || capBreach || (hasLaw && ["cost", "prepayment", "late_interest", "withdrawal"].includes(k)) ? "strong" : hasLaw ? "moderate" : "weak",
+      support: conceded || capBreach || (hasLaw && ["cost", "prepayment", "late_interest", "withdrawal"].includes(k)) ? "law_supports_you" : hasLaw ? "partly" : "unclear",
       evidence: ["The signed contract and the general terms (ÁSZF)", ...(state.sent ? ["Your complaint and proof of sending"] : []), ...(state.hasReply ? ["The lender's written reply"] : [])],
       legal_basis: (r.legal_basis || []).map(pick).filter((b) => b.source_id),
     };
   });
-  const strong = issues.filter((i) => i.strength === "strong").length;
+  const backed = issues.filter((i) => i.support === "law_supports_you").length;
   const path = c.stage === "closed" ? "close"
     : !state.sent ? "send_complaint"
     : !state.hasReply && state.replyDeadlineDaysLeft >= 0 ? "wait"
@@ -311,14 +336,13 @@ function demoAnalysis(c, state, all, facts) {
     send_complaint: "Hungarian rules require a written complaint to the lender first. Send it before anything else.",
     wait: `The lender still has ${state.replyDeadlineDaysLeft} day(s) to reply. Keep paying and wait.`,
     mnb: "The lender did not reply within the legal deadline. That is a rule breach the MNB handles.",
-    pbt: "The main points are still disputed and they are contract questions. The Financial Arbitration Board is free and decides within 90 days.",
+    pbt: "The main points are still disputed and they are contract questions. The Financial Arbitration Board settles contract disputes out of court and closes its procedure within 90 days (MNB tv. 112. §).",
   };
   return {
-    summary: `${issues.length} disputed point(s): ${strong} look strong for you${issues.some((i) => i.status === "conceded") ? ", and the lender has already given way on one" : ""}. The strongest arguments are the ones backed by a legal cap, because no contract can override those.`,
+    summary: `${issues.length} disputed point(s): on ${backed} of them a law passage supports your reading${issues.some((i) => i.status === "conceded") ? ", and the lender has already given way on one" : ""}. Points backed by a legal cap are the clearest, because a contract cannot override a cap. This is not a prediction of how the case ends.`,
     where_you_stand: !state.sent ? "You have not sent the complaint yet." : !state.hasReply ? (state.replyDeadlineDaysLeft >= 0 ? `Complaint sent ${state.daysSinceSent} day(s) ago; the lender has ${state.replyDeadlineDaysLeft} day(s) left to reply.` : `The reply deadline passed ${-state.replyDeadlineDaysLeft} day(s) ago without an answer.`) : "The lender has replied; some points remain open.",
-    overall_strength: strong >= issues.length / 2 ? "strong" : strong ? "moderate" : "weak",
     issues,
-    settlement: "The lender recalculates the loan without the charges above the legal caps, refunds or credits what was overpaid, and removes or rewrites the unfair clauses.",
+    settlement: "Ask the lender to recalculate the loan without the charges above the legal caps, refund or credit what was overpaid, and remove or rewrite the disputed clauses.",
     recommended_path: path,
     path_reason: REASON[path],
     next_steps: {
@@ -328,6 +352,6 @@ function demoAnalysis(c, state, all, facts) {
       mnb: ["File a consumer protection request with the MNB, attaching the complaint and proof of sending.", "If the contract dispute itself stays open, you can also turn to the PBT."],
       pbt: ["Accept in writing any point the lender gave way on.", "File the PBT application with the contract, your complaint and the lender's reply.", "Keep paying the instalments while the procedure runs."],
     }[path],
-    watch_out: ["Do not stop paying: a missed instalment can give the lender a reason to terminate.", "If you go to court during a PBT procedure, the PBT procedure ends."],
+    watch_out: ["Do not stop paying: a missed instalment can give the lender a reason to terminate.", "If a court case about the same claim is pending, the PBT ends its procedure (MNB tv. 107. §, 112. §)."],
   };
 }

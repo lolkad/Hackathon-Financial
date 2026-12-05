@@ -53,10 +53,34 @@ The complaint letter and the reply review use the same retrieval and checking.
 `GET /api/jurisdictions` → countries, laws, deadlines, help links and the corpus status. `POST /api/analyze` also takes `country` (default `hu`) and returns `meta` (country, corpus kind, passages used).
 
 ## Dispute case endpoints
-- `POST /api/complaint` `{ contractType, risks, note, country }` → `{ subject, subject_en, body, body_en }`: the letter to send in Hungarian (it goes to a Hungarian institution) plus an English translation, with `{{NAME}}`, `{{ADDRESS}}`, `{{CONTRACT_NO}}`, `{{INSTITUTION}}`, `{{DATE}}` placeholders; the frontend fills them in locally.
-- `POST /api/review-reply` `{ risks, reply, daysSinceSent, country }` → `{ summary, outcome, unanswered_points, outcome (accepted|partial|rejected|unclear), recommended_next (close|pbt|mnb|new_complaint), explanation, next_steps }`.
-- `POST /api/dispute-analysis` `{ case, country }` → `{ summary, where_you_stand, overall_strength, issues[{ risk_id, status (conceded|disputed|not_answered), your_argument, bank_argument, bank_argument_source (stated|likely), counter, strength, evidence, legal_basis }], settlement, recommended_path, path_reason, next_steps, watch_out, state, figures }`. Weighs both parties' positions at the case's current point on the life path. `case` is the browser's dispute case (clauses, letter, the bank's reply, events, escalation, optional `userNote`, `loanTerms`). Deadlines and loan figures are computed by the server, not the AI; personal data is aliased before the call; each issue's quotes are checked word for word. When the loan calculator finds a breached legal cap (THM, late interest, prepayment fee), that law section (from `jurisdictions/<code>` `lending.*.sectionId`) is always given to the AI and added to the matching issue with a verbatim quote, so cap issues always cite the right section.
-Both alias personal data before the AI call (effort `low`, faster) and have demo-mode answers. Deadlines come from the country file (Hungary: 30 days for the bank, Hpt. 288. §; 90 days for the arbitration board). Both also return a verified `legal_basis`.
+The dispute case itself lives only in the browser; every endpoint gets what it needs in the request and stores nothing.
+
+- `POST /api/complaint` `{ contractType, risks, note, country }` → `{ subject, subject_en, body, body_en, legal_basis }`: the letter to send in Hungarian (it goes to a Hungarian institution) plus an English translation, with `{{NAME}}`, `{{ADDRESS}}`, `{{CONTRACT_NO}}`, `{{INSTITUTION}}`, `{{DATE}}` placeholders; the frontend fills them in locally.
+- `POST /api/review-reply` `{ risks, reply, daysSinceSent, country, names? }` → `{ summary, outcome (accepted|partial|rejected|unclear), points[{ title, bank_position, addressed (yes|partly|no) }], unanswered_points, recommended_next (close|pbt|mnb|new_complaint), explanation, next_steps, legal_basis }`. `names`: the customer's name(s) typed in the case, hidden like the rest of the personal data. A reply on paper or PDF: send it to `/api/extract` first (OCR), let the user check the text, then send the text here.
+- `POST /api/dispute-analysis` `{ case, country }` → `{ summary, where_you_stand, overview, issues[{ risk_id, title, status (conceded|disputed|not_answered), your_argument, bank_argument, bank_argument_source (stated|likely), counter, support (law_supports_you|partly|unclear), support_note?, evidence, legal_basis }], settlement, recommended_path, path_reason, path_source (rule|ai), next_steps, watch_out, state, figures, timeline }`.
+  - `support` says how far the verified law passages back the user's reading. It is **not** a chance of winning: the app never predicts outcomes (SPEC 4.3). The server turns `law_supports_you` into `unclear` (with `support_note`) when none of the issue's quotes passes the word-for-word check. `overview` counts issues by `support` and `status` in place of an overall verdict.
+  - `settlement` is what the user can ask for, not a predicted result.
+  - When the deadline rules decide the next step (see `/api/case-timeline`), they override the AI's choice and `path_source` is `rule`.
+  - `case` is the browser's dispute case (clauses, letter, the bank's reply, `sentAt`, optional `receivedAt` (delivery date), events, escalation, optional `userNote`, `loanTerms`). Loan figures are computed by the server, not the AI; personal data is aliased before the call; each issue's quotes are checked word for word. When the loan calculator finds a breached legal cap (THM, late interest, prepayment fee), that law section is always given to the AI and added to the matching issue with a verbatim quote.
+- `POST /api/case-timeline` `{ case, country }` → `{ stage, items[{ date, kind (event|deadline), label, status (done|running|overdue), daysLeft?, basis?, fact? }], next{ path, reason, rule } | null, replyDaysLeft, forumDaysLeft, assumptions[], rules[] }`. No AI, instant: use it to show deadlines on the case page. Each deadline's `basis` says what the date is counted from ("if it was delivered later, this moves"); `fact` carries the legal source, the quote and `verified`. `next` is null when the next step depends on what the reply says.
+
+### Deadlines and forum rules (`legalFacts.js`)
+`deadlines` and `procedures` in the country file are fixed legal facts, each with a word-for-word `quote` from the law. At runtime each quote is looked up in the corpus; a fact that no longer matches is returned with `verified: false` and the UI labels it, so a law change cannot silently leave a wrong rule on screen. `GET /api/jurisdictions` returns them with their status. Hungary:
+
+| Fact | Value | Source |
+|---|---|---|
+| Institution must answer a written complaint | 30 days from receipt (payment services: 15 working days) | 16/2026 MNB rendelet, 1. melléklet 5.1.1. (not Hpt. 288. §, which no longer contains the deadline) |
+| Financial Arbitration Board (PBT) closes its procedure | 90 days, extendable by 30 | MNB tv. 112. § (5) |
+| MNB consumer protection procedure on request | 6 months | MNB tv. 83. § (4) |
+| MNB procedure cannot start after | 5 years from the breach | MNB tv. 83. § (1) |
+
+Plus what a PBT application must contain (MNB tv. 104. §), that a pending court case ends the PBT procedure (107. §, 112. § (3)), and when the MNB can be asked (81. § (3)).
+
+### Next-step rules (`timeline.js`, `NEXT_STEP_RULES`)
+Closed → close · no complaint sent → send the complaint · escalated and filed, forum deadline running → wait · no reply, deadline running → wait · no reply, deadline passed → MNB. Otherwise the reply review / dispute analysis chooses.
+
+### Tests
+`npm run test:dispute` (fixtures in `fixtures/dispute/`: accepting, partial and rejecting bank replies). Part 1 runs offline (facts verified, timeline rules, aliasing of the replies); part 2 calls a running backend: in demo mode it checks shapes and honesty rules, with an API key also the expected outcome per reply.
 
 ## Loan cost calculator
 `POST /api/loan-calc` `{ principal, termMonths, monthlyPayment, upfrontFees, monthlyFees, monthlyInsurance, nominalRate, statedThm, lateInterestRate, prepaymentFeePct, country }` → real THM (EU APR formula from the money actually received and paid, incl. mandatory fees), total cost, hidden fees, what the same money would cost at the legal maximum THM, and pass/fail checks against the caps, each with its law section from the corpus. Plain maths in `src/calc/loan.js`, no AI, instant. The caps and the central bank base rate are in the country file (`lending`; Hungary: base rate 5.5% from the MNB decision of 17 Nov 2026, THM cap = base + 24 points, Fhtv. 17/A). Update the base rate when the MNB changes it.

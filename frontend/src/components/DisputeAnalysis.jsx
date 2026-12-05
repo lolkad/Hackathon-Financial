@@ -5,7 +5,8 @@ import LegalBasis from './LegalBasis.jsx'
 
 // Weighs both sides of the dispute at its current point on the life path:
 // your arguments, the bank's (stated or likely) arguments, how to answer them, and the next step.
-const STRENGTH = { strong: ['Strong for you', 'low'], moderate: ['Arguable', 'mid'], weak: ['Weak', 'high'] }
+// How far the law passages back the user on each point. Not a prediction of the result.
+const SUPPORT = { law_supports_you: ['The law supports your reading', 'low'], partly: ['Partly supported', 'mid'], unclear: ['Unclear: get advice', 'high'] }
 const STATUS = { conceded: 'Bank gave way', disputed: 'Bank disputes it', not_answered: 'No answer yet' }
 const PATH = {
   send_complaint: 'Send the written complaint',
@@ -60,8 +61,12 @@ export default function DisputeAnalysis({ c, set, country }) {
 
       {a && (
         <>
-          <div className={`verdict analysis-verdict sev-${STRENGTH[a.overall_strength][1]}`}>
-            <span className="sev-pill">Overall: {STRENGTH[a.overall_strength][0]}</span>
+          <div className="verdict analysis-verdict">
+            {a.overview && (
+              <span className="sev-pill">
+                {a.overview.law_supports_you} supported by the law · {a.overview.partly} partly · {a.overview.unclear} unclear
+              </span>
+            )}
             <p>{a.summary}</p>
             <p className="small muted">{a.where_you_stand}</p>
           </div>
@@ -77,7 +82,7 @@ export default function DisputeAnalysis({ c, set, country }) {
 
           <div className="issues">
             {a.issues.map((i) => {
-              const [label, sev] = STRENGTH[i.strength]
+              const [label, sev] = SUPPORT[i.support] || SUPPORT.unclear
               return (
                 <article key={i.risk_id} className={`issue sev-${sev}`}>
                   <header>
@@ -94,6 +99,7 @@ export default function DisputeAnalysis({ c, set, country }) {
                   </div>
                   <p className="small"><strong>How to answer:</strong> {i.counter}</p>
                   {i.evidence?.length > 0 && <p className="small muted">Have ready: {i.evidence.join(' · ')}</p>}
+                  {i.support_note && <p className="small muted">{i.support_note}</p>}
                   <LegalBasis items={i.legal_basis} emptyText="No verified law passage found for this point yet." />
                 </article>
               )
@@ -102,10 +108,23 @@ export default function DisputeAnalysis({ c, set, country }) {
 
           <div className="recommend">
             <strong>Recommended path: {PATH[a.recommended_path]}</strong>
-            <p className="small">{a.path_reason}</p>
+            <p className="small">{a.path_reason}{a.path_source === 'rule' && <span className="muted"> (set by the deadline rules)</span>}</p>
             <ol className="small">{a.next_steps.map((s) => <li key={s}>{s}</li>)}</ol>
-            <p className="small"><strong>A fair outcome would be:</strong> {a.settlement}</p>
+            <p className="small"><strong>What you can ask for:</strong> {a.settlement}</p>
           </div>
+          {a.timeline?.items?.some((t) => t.kind === 'deadline') && (
+            <div className="small">
+              <strong>Deadlines</strong>
+              <ul>
+                {a.timeline.items.filter((t) => t.kind === 'deadline').map((t) => (
+                  <li key={t.label}>
+                    {fmtDate(t.date)}: {t.label}{t.status === 'overdue' ? ' (passed)' : t.daysLeft != null ? ` (${t.daysLeft} day(s) left)` : ''}
+                    <br /><span className="muted">{t.basis} Source: {t.fact.source}{t.fact.verified ? '' : ' (not checked against the official text)'}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {a.watch_out?.length > 0 && (
             <ul className="small warn watch">{a.watch_out.map((w) => <li key={w}>⚠️ {w}</li>)}</ul>
           )}

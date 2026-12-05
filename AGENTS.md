@@ -13,7 +13,7 @@ Hungary is the pilot country. Contracts and law texts are Hungarian; **the UI an
 ```
 backend/   Node.js (ESM) + Express, port 3001; serves frontend/dist in production
   src/server.js              routes: /api/analyze, /api/extract, /api/loan-calc, /api/complaint,
-                             /api/review-reply, /api/dispute-analysis, /api/jurisdictions, /api/health
+                             /api/review-reply, /api/dispute-analysis, /api/case-timeline, /api/jurisdictions, /api/health
   src/analyze.js             contract analysis (Claude call, structured output)
   src/extract.js             uploads -> text: PDF text (MuPDF), scans and photos via local OCR (Tesseract)
   src/prompt.js, schema.js   prompt and response schema (zod)
@@ -21,6 +21,8 @@ backend/   Node.js (ESM) + Express, port 3001; serves frontend/dist in productio
   src/rag/                   BM25 retrieval over law sections + citation verification
   src/calc/loan.js           THM / total cost / cap checks, pure maths, no AI
   src/dispute.js, disputeAnalysis.js   complaint letter, bank reply review, case analysis
+  src/timeline.js, legalFacts.js       case deadlines and next-step rules; legal facts checked against the corpus
+  fixtures/dispute/          sample bank replies for npm run test:dispute
   src/jurisdictions/<code>/  everything country-specific (laws, caps, deadlines, PII patterns, topics)
   scripts/ingest.js          downloads official law texts -> laws/<code>/corpus.json
   scripts/eval-retrieval.js  retrieval quality check (npm run eval:rag)
@@ -41,6 +43,7 @@ cd backend && npm run ingest -- hu              # download Hungarian laws (needs
 cd backend && npm run ingest -- hu --offline    # rebuild corpus from saved raw HTML
 cd backend && npm run eval:rag                  # retrieval check, run after touching rag/ or the corpus
 cd backend && npm run test:demo                 # analyse the demo contract on the running backend
+cd backend && npm run test:dispute              # dispute deadlines/rules offline, then the fixture replies on the running backend
 ```
 
 `backend/.env` (copy from `.env.example`): `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `PORT`, `DEMO_MODE`, `CORS_ORIGIN`. Without a key the backend returns `src/sample-response.json`, so frontend work needs no key.
@@ -53,7 +56,8 @@ cd backend && npm run test:demo                 # analyse the demo contract on t
 4. **Legal numbers name their source.** Caps and rates in `lending` carry a `ref` / `sectionId` that exists in the corpus. If the MNB base rate changes, update `lending.baseRate` with date and URL.
 5. **Law corpus** (`backend/laws/<code>/corpus.json`) is generated and git-ignored. It comes from njt.jog.gov.hu (long laws are fetched block by block via `/ajax/njtGetBlock.json`). To add a law: add it to `laws` in the country file (njt id), add expected sections to `EXPECTED` in `scripts/ingest.js`, re-run the ingest, then `npm run eval:rag`. `corpus.seed.json` is hand-written dev text, used only when no corpus exists.
 6. **Retrieval changes** must keep `npm run eval:rag` at 10/10 on the demo contract; topic-to-section mappings go in `coreSections`.
-7. **This is information, not legal advice.** Keep the disclaimer wording in the UI and avoid absolute statements ("this clause is illegal") unless a verified quote supports it.
+7. **No outcome predictions in the dispute flow.** Say whether a verified passage supports the user's reading, never "you will win" or a chance. Fixed legal facts (deadlines, forum rules) go in the country file with a word-for-word `quote`; `legalFacts.js` verifies them.
+8. **This is information, not legal advice.** Keep the disclaimer wording in the UI and avoid absolute statements ("this clause is illegal") unless a verified quote supports it.
 
 ## Conventions
 
