@@ -1,4 +1,4 @@
-# Hackathon-Financial: contract & loan analyser
+# Unscrewer: contract & loan analyser
 
 A tool for people who cannot afford a lawyer but need advice on a financial contract (loans, credit, leases). Upload a contract and get a plain-language risk analysis, with every legal claim backed by a word-for-word quote from the actual law. It also checks the real cost of a loan (THM/APR) against legal caps and helps write a complaint letter and track a dispute.
 
