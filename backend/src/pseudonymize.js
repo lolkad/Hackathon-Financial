@@ -16,6 +16,11 @@ function findNames(text, pii) {
   for (const m of text.matchAll(re)) {
     if (!pii.companyHint.test(m[1] + m[2])) names.add(m[1]);
   }
+  // Letters: "Tisztelt Kovács Anna!" (a bank's reply addresses the customer by name).
+  if (pii.salutations?.length) {
+    const sal = new RegExp(`(?:${pii.salutations.join("|")})\\s+(${PERSON_NAME})(?=\\s*[!,:\\n])`, "g");
+    for (const m of text.matchAll(sal)) if (!pii.companyHint.test(m[1])) names.add(m[1]);
+  }
   return names;
 }
 

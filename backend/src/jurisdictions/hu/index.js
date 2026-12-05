@@ -21,13 +21,63 @@ export default {
     { id: "hpt", short: "Hpt.", title: "2013. évi CCXXXVII. törvény a hitelintézetekről és a pénzügyi vállalkozásokról", titleEn: "Act CCXXXVII of 2013 on credit institutions", njt: "2013-237-00-00", keepSections: /^(2[6-9]\d)(\/[A-Z])?$/ },
     { id: "mnbtv", short: "MNB tv.", title: "2013. évi CXXXIX. törvény a Magyar Nemzeti Bankról", titleEn: "Act CXXXIX of 2013 on the MNB (incl. the Financial Arbitration Board)", njt: "2013-139-00-00" },
     { id: "thm", short: "THM rendelet", title: "83/2010. (III. 25.) Korm. rendelet a teljes hiteldíj mutató meghatározásáról, számításáról és közzétételéről", titleEn: "Government Decree 83/2010 on calculating the APR (THM)", njt: "2010-83-20-22" },
+    // Complaint handling: the 30-day (payment services: 15 working days) reply deadline is in this decree's annex, not in Hpt. 288. §.
+    { id: "panasz", short: "16/2026 MNB rendelet", title: "16/2026. (VI. 3.) MNB rendelet egyes pénzügyi szervezetek panaszkezelésének formájára és módjára vonatkozó részletes szabályokról", titleEn: "MNB Decree 16/2026 on complaint handling by financial institutions", njt: "2026-16-20-2C" },
     { id: "khr", short: "KHR tv.", title: "2011. évi CXXII. törvény a központi hitelinformációs rendszerről", titleEn: "Act CXXII of 2011 on the Central Credit Information System (KHR)", njt: "2011-122-00-00" },
   ],
 
-  // Fixed facts the app uses for deadlines. Each names the source to show the user.
+  // Fixed facts the app uses for deadlines and dispute steps. Each carries the law section and a
+  // word-for-word quote; src/legalFacts.js checks the quote against the corpus at runtime and marks
+  // the fact unverified if it no longer matches (e.g. after the law changed).
   deadlines: {
-    bankReplyDays: { value: 30, source: "Hpt. 288. §", note: "Written complaints must be answered with reasons within 30 days (payment services: 15 working days)." },
-    arbitrationDays: { value: 90, source: "MNB tv. (Pénzügyi Békéltető Testület)", note: "The Financial Arbitration Board closes its procedure within 90 days, extendable by 30." },
+    bankReplyDays: {
+      value: 30, unit: "days", startsFrom: "the day the institution received the complaint",
+      source: "16/2026 MNB rendelet, 1. melléklet 5.1.1.", law: "panasz", quote: "a panasz közlését követő 30 napon belül küldi meg az ügyfélnek",
+      note: "The institution must send a reasoned written answer within 30 days after it received the written complaint (payment-service complaints: 15 working days).",
+    },
+    arbitrationDays: {
+      value: 90, unit: "days", startsFrom: "the day the Financial Arbitration Board procedure started", extendDays: 30,
+      source: "MNB tv. 112. § (5)", law: "mnbtv", quote: "az eljárást az annak megindulását követő kilencven napon belül befejezi",
+      note: "The Financial Arbitration Board closes its procedure within 90 days; its chair may extend this by at most 30 days.",
+    },
+    mnbProcedureMonths: {
+      value: 6, unit: "months", startsFrom: "the day the MNB received the request",
+      source: "MNB tv. 83. § (4)", law: "mnbtv", quote: "Az ügyintézési határidő a kérelemre indult fogyasztóvédelmi eljárásban hat hónap",
+      note: "A consumer protection procedure started on request has a 6-month administrative deadline.",
+    },
+    mnbLimitYears: {
+      value: 5, unit: "years", startsFrom: "the breach (for an ongoing breach: when it stops)",
+      source: "MNB tv. 83. § (1)", law: "mnbtv", quote: "A fogyasztóvédelmi eljárás a jogsértés bekövetkezését követő öt éven túl nem indítható meg",
+      note: "The MNB cannot start a consumer protection procedure more than 5 years after the breach.",
+    },
+  },
+
+  // What each escalation forum needs and what to watch out for, each fact with its source.
+  procedures: {
+    pbt: {
+      name: "Financial Arbitration Board (Pénzügyi Békéltető Testület, PBT)", url: "https://www.mnb.hu/bekeltetes",
+      when: "Contract disputes with the institution (fees, interest, terms), settled outside court.",
+      facts: [
+        { text: "Handles disputes about a financial service contract out of court: it first tries to reach a settlement, and decides if that fails.", source: "MNB tv. 96. § (1)", law: "mnbtv", quote: "bírósági eljáráson kívüli rendezése" },
+        { text: "The application must include the rejected complaint and the institution's rejection.", source: "MNB tv. 104. § (2) e)", law: "mnbtv", quote: "az elutasított panaszt és az elutasítást tartalmazó iratot" },
+        { text: "You must declare that you have not started mediation or a court case about the matter.", source: "MNB tv. 104. § (2) f)", law: "mnbtv", quote: "közvetítői eljárást vagy polgári peres eljárást nem indított" },
+        { text: "It closes within 90 days of starting (the chair may extend by at most 30 days).", source: "MNB tv. 112. § (5)", law: "mnbtv", quote: "az eljárást az annak megindulását követő kilencven napon belül befejezi" },
+        { text: "Starting the procedure interrupts the limitation period of your claim.", source: "MNB tv. 105. §", law: "mnbtv", quote: "Az eljárás megindítása az elévülést megszakítja" },
+      ],
+      attach: ["The contract", "Your complaint and proof of sending", "The institution's reply (the rejection)", "A power of attorney, if someone represents you"],
+      warn: { text: "If a court case about the same claim is pending, the Board rejects the application or ends its procedure.", source: "MNB tv. 107. § a) ac), 112. § (3) e)", law: "mnbtv", quote: "per van folyamatban vagy annak tárgyában már jogerős ítéletet hoztak" },
+    },
+    mnb: {
+      name: "MNB Financial Consumer Protection Centre", url: "https://www.mnb.hu/fogyasztovedelem",
+      when: "When the institution broke a consumer protection rule, e.g. did not answer your complaint. It does not decide the contract dispute itself.",
+      facts: [
+        { text: "You can turn to the MNB if you complained first and got no answer, or the answer suggests a breach of consumer rights.", source: "MNB tv. 81. § (3)", law: "mnbtv", quote: "a panaszára nem kapott választ" },
+        { text: "The administrative deadline is 6 months.", source: "MNB tv. 83. § (4)", law: "mnbtv", quote: "Az ügyintézési határidő a kérelemre indult fogyasztóvédelmi eljárásban hat hónap" },
+        { text: "It cannot be started more than 5 years after the breach.", source: "MNB tv. 83. § (1)", law: "mnbtv", quote: "A fogyasztóvédelmi eljárás a jogsértés bekövetkezését követő öt éven túl nem indítható meg" },
+      ],
+      attach: ["Your complaint and proof of sending", "The institution's reply, if any", "The contract"],
+      warn: { text: "The institution must give you the MNB's request forms free of charge if you ask.", source: "16/2026 MNB rendelet 5. § (5)", law: "panasz", quote: "közzétett formanyomtatványt (a továbbiakban együtt: formanyomtatvány) költségmentesen" },
+    },
   },
 
   // Numbers for the loan cost calculator. Each names its legal source; the corpus section is shown to the user.
@@ -76,7 +126,7 @@ export default {
     unfair_term: { detect: /ÁSZF|általános szerződési feltétel|illetékesség/i, sections: ["ptk-6:78", "ptk-6:102", "ptk-6:104"] },
     collateral: { detect: /kezes/i, sections: ["ptk-6:416"] },
     mortgage: { detect: /zálog/i, sections: ["ptk-5:86"] },
-    complaint: { detect: /panasz/i, sections: ["hpt-288"] },
+    complaint: { detect: /panasz/i, sections: ["hpt-288", "panasz-5"] },
   },
 
   // Personal-data patterns for this country (used before anything goes to the AI).
@@ -85,6 +135,8 @@ export default {
       "Adós", "Adóstárs", "Kölcsönfelvevő", "Hiteladós", "Fogyasztó", "Ügyfél", "Bérlő", "Bérbeadó",
       "Munkavállaló", "Kezes", "Zálogkötelezett", "Megbízó", "Vevő", "Eladó", "Név", "Neve",
     ],
+    // Letter openings followed by the addressee's name.
+    salutations: ["Tisztelt", "Kedves"],
     companyHint: /\b(Zrt|Kft|Nyrt|Bt|Kkt|Rt|Bank|Pénzügyi|Takarék)\b/,
     patterns: [
       { type: "IBAN", re: /\bHU\d{2}(?:\s?\d{4}){6}\b/g },

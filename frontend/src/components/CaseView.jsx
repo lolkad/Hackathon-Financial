@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { draftComplaint, reviewReply } from '../api.js'
+import { draftComplaint, reviewReply, extractText } from '../api.js'
 import { DEADLINES as DEFAULT_DEADLINES, addDays, daysLeft, fmtDate, today, fillLetter } from '../cases.js'
 import LegalBasis from './LegalBasis.jsx'
 import DisputeAnalysis from './DisputeAnalysis.jsx'
@@ -17,7 +17,7 @@ const ESCALATION = {
   pbt: {
     name: 'Financial Arbitration Board (Pénzügyi Békéltető Testület, PBT)',
     url: 'https://www.mnb.hu/bekeltetes',
-    when: 'For contract disputes: fees, interest, terms. Free of charge; the procedure closes within 90 days.',
+    when: 'For contract disputes: fees, interest, terms, settled out of court. The procedure closes within 90 days.',
     attach: ['The contract', 'The complaint letter you sent', "The bank's reply (or proof that none came)", 'A power of attorney, if someone represents you'],
     warn: 'If you go to court in the meantime, the PBT procedure is no longer available.',
   },
@@ -26,7 +26,7 @@ const ESCALATION = {
     url: 'https://www.mnb.hu/fogyasztovedelem',
     when: "When the bank broke a rule, e.g. did not reply within 30 days or did not address your points. It does not decide individual contract disputes.",
     attach: ['The complaint letter and proof of sending', "The bank's reply, if any", 'The contract'],
-    warn: 'An MNB decision can take up to about six months.',
+    warn: 'The MNB has up to six months to decide.',
   },
 }
 
@@ -39,6 +39,7 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
   const [error, setError] = useState('')
   const [sentDate, setSentDate] = useState(today())
   const [replyDraft, setReplyDraft] = useState(c.reply || '')
+  const [replyNote, setReplyNote] = useState('')
   const stageIdx = STAGES.indexOf(c.stage)
   const set = (patch, event) => update(c.id, patch, event)
 
@@ -47,7 +48,8 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
     try { await fn() } catch (e) { setError(e.message) } finally { setBusy('') }
   }
 
-  const deadline = c.sentAt && addDays(c.sentAt, DEADLINES.bankReply)
+  // The reply deadline runs from delivery; the sending date stands in until the user enters it.
+  const deadline = c.sentAt && addDays(c.receivedAt || c.sentAt, DEADLINES.bankReply)
   const left = deadline && daysLeft(deadline)
   const overdue = c.stage === 'waiting' && left < 0
   const filled = c.letter ? fillLetter(c.letter.body, c) : ''
@@ -140,19 +142,37 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
         {/* 2. Waiting for the bank */}
         <li className={step(1)}>
           <h3>2. The bank's reply</h3>
-          {deadline && <p className="small">Reply deadline: <strong>{fmtDate(deadline)}</strong> ({DEADLINES.bankReply} days, {jurisdiction?.deadlines.bankReplyDays.source || 'by law'})</p>}
+          {deadline && <p className="small">Reply deadline: <strong>{fmtDate(deadline)}</strong> ({DEADLINES.bankReply} days from delivery, {jurisdiction?.deadlines.bankReplyDays.source || 'by law'}){!c.receivedAt && ' · counted from the sending date; if it was delivered later, the deadline moves later'}</p>}
+          {c.stage === 'waiting' && (
+            <label className="small">Delivered on (optional, e.g. from the return receipt)
+              <input className="input" type="date" value={c.receivedAt ? c.receivedAt.slice(0, 10) : ''} min={c.sentAt?.slice(0, 10)} max={today()} onChange={(e) => set({ receivedAt: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+            </label>
+          )}
           {c.stage === 'waiting' && (
             <div className="stage-body">
               <div className={`countdown ${overdue ? 'over' : ''}`}>
                 {overdue ? `The deadline passed ${-left} day(s) ago.` : `${left} day(s) left until the deadline.`}
               </div>
-              <label>Got a reply? Paste it here (any language):
+              <label className="small">Got the reply on paper or as a PDF? Upload it (PDF or photos, one per page):
+                <input type="file" accept=".pdf,application/pdf,image/*" multiple disabled={!!busy} onChange={(e) => {
+                  const files = [...(e.target.files || [])]
+                  e.target.value = ''
+                  if (files.length) run('extract', async () => {
+                    const r = await extractText(files, country)
+                    setReplyDraft(r.text)
+                    setReplyNote(r.extraction?.warnings?.join(' ') || '')
+                  })
+                }} />
+              </label>
+              {busy === 'extract' && <p className="small muted">Reading the document…</p>}
+              {replyNote && <p className="small warn">{replyNote}</p>}
+              <label>Or paste it here (any language), and check the text before reviewing:
                 <textarea className="textarea" rows={6} value={replyDraft} onChange={(e) => setReplyDraft(e.target.value)} placeholder="Text of the bank's reply…" />
               </label>
               <div className="actions">
                 <button className="btn" disabled={!!busy || replyDraft.trim().length < 20} onClick={() => run('review', async () => {
                   const daysSinceSent = Math.floor((Date.now() - new Date(c.sentAt)) / 864e5)
-                  const review = await reviewReply({ risks: c.risks, reply: replyDraft, daysSinceSent, country })
+                  const review = await reviewReply({ risks: c.risks, reply: replyDraft, daysSinceSent, country, names: [c.details?.name].filter(Boolean) })
                   set({ stage: 'review', reply: replyDraft, review }, 'Reply received and reviewed by AI.')
                 })}>{busy === 'review' ? 'Reviewing…' : 'Review the reply'}</button>
                 <button className="btn ghost" onClick={() => setReplyDraft('Tisztelt Ügyfelünk! Panaszát kivizsgáltuk. Az előtörlesztési díjat a jogszabályi maximumra, 1 %-ra módosítjuk. A kamatmódosításra, a szerződéskezelési díjra és a felmondási feltételekre vonatkozó kifogásait nem tudjuk elfogadni, mivel azok az Általános Szerződési Feltételekben szerepelnek, amelyeket Ön aláírásával elfogadott. Üdvözlettel: Ügyfélszolgálat')}>Demo reply</button>
@@ -172,6 +192,9 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
           {c.review && (
             <div className="stage-body">
               <p className={`sev-${{ accepted: "low", partial: "mid" }[c.review.outcome] || "high"}`}><span className="sev-pill">{OUTCOME_LABEL[c.review.outcome]}</span> {c.review.summary}</p>
+              {c.review.points?.length > 0 && (
+                <ul className="small">{c.review.points.map((p) => <li key={p.title}><strong>{p.title}</strong>: {p.bank_position} <span className="muted">({{ yes: 'answered', partly: 'answered only in general terms', no: 'not addressed' }[p.addressed]})</span></li>)}</ul>
+              )}
               {c.review.unanswered_points?.length > 0 && (
                 <>
                   <p className="small"><strong>Points left unanswered:</strong></p>
@@ -199,19 +222,23 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
         <li className={step(3)}>
           <h3>4. Escalate: Arbitration Board or MNB</h3>
           {c.escalation && (() => {
-            const e = ESCALATION[c.escalation.type]
+            // Forum rules with their legal sources come from the server (checked against the law text).
+            const e = jurisdiction?.procedures?.[c.escalation.type] || ESCALATION[c.escalation.type]
             const other = c.escalation.type === 'pbt' ? 'mnb' : 'pbt'
             return (
               <div className="stage-body">
                 <p><strong><a href={e.url} target="_blank" rel="noreferrer">{e.name}</a></strong></p>
                 <p className="small">{e.when}</p>
+                {e.facts?.length > 0 && (
+                  <ul className="small">{e.facts.map((f) => <li key={f.source}>{f.text} <span className="muted">({f.source}{f.verified ? '' : ', not checked against the official text'})</span></li>)}</ul>
+                )}
                 <p className="small"><strong>Attach:</strong></p>
                 <ul className="checklist small">{e.attach.map((a) => <li key={a}>{a}</li>)}</ul>
-                <p className="small warn">⚠️ {e.warn}</p>
+                <p className="small warn">⚠️ {e.warn?.text || e.warn}{e.warn?.source && <span className="muted"> ({e.warn.source})</span>}</p>
                 {c.stage === 'escalated' && !c.escalation.at && (
                   <div className="actions">
                     <button className="btn" onClick={() => set({ escalation: { ...c.escalation, at: new Date().toISOString() } }, `Application filed: ${e.name}.`)}>I filed the application</button>
-                    <button className="btn ghost" onClick={() => set({ escalation: { type: other, at: null } })}>Instead: {ESCALATION[other].name}</button>
+                    <button className="btn ghost" onClick={() => set({ escalation: { type: other, at: null } })}>Instead: {(jurisdiction?.procedures?.[other] || ESCALATION[other]).name}</button>
                   </div>
                 )}
                 {c.escalation.at && (
@@ -220,7 +247,7 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
                     {c.stage === 'escalated' && (
                       <div className="actions">
                         <button className="btn" onClick={() => set({ stage: 'closed', outcome: 'Decision in your favour.' }, 'Case closed: favourable decision.')}>Favourable decision</button>
-                        <button className="btn ghost" onClick={() => set({ stage: 'closed', outcome: 'Decision against you. The next option is court; ask for free legal aid first.' }, 'Case closed: unfavourable decision.')}>Unfavourable decision</button>
+                        <button className="btn ghost" onClick={() => set({ stage: 'closed', outcome: 'Decision against you. The next option is court; ask about legal aid first.' }, 'Case closed: unfavourable decision.')}>Unfavourable decision</button>
                       </div>
                     )}
                   </>

@@ -1,0 +1,8 @@
+{
+  "risks": ["r1", "r2", "r3", "r4", "r5", "r8"],
+  "replies": {
+    "accepting": { "outcome": ["accepted"], "next": ["close", "negotiate"] },
+    "partial": { "outcome": ["partial"], "next": ["pbt", "mnb", "new_complaint"], "conceded": ["r4"] },
+    "rejecting": { "outcome": ["rejected"], "next": ["pbt", "mnb", "new_complaint"], "not_addressed": ["r5"], "pii": ["Kovács Anna", "Példa tér"] }
+  }
+}

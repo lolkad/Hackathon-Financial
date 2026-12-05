@@ -33,6 +33,20 @@ async function post(path, payload) {
   return body
 }
 
+// Text from PDFs, scans or photos (OCR on the server, no AI) -> { text, extraction }
+export async function extractText(files, country) {
+  const form = new FormData()
+  for (const f of files) form.append('files', f)
+  if (country) form.append('country', country)
+  const res = await fetch(`${BASE}/api/extract`, { method: 'POST', body: form })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(body.error || `Something went wrong (${res.status}).`)
+  return body
+}
+
+// Dispute timeline: deadlines with legal source and assumptions, rule-based next step (no AI, instant)
+export const caseTimeline = (payload) => post('/api/case-timeline', payload)
+
 // Dispute case: AI complaint letter draft -> { subject, body } with {{PLACEHOLDERS}}
 export const draftComplaint = (payload) => post('/api/complaint', payload)
 // Dispute case: AI review of the bank's reply

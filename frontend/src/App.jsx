@@ -24,7 +24,7 @@ export default function App() {
   const [caseId, setCaseId] = useState(null)
   const [calcInit, setCalcInit] = useState(null)
   const openCalc = (init = null) => { setCalcInit(init); setView('calculator'); window.scrollTo(0, 0) }
-  const { cases, create, update, remove } = useCases()
+  const { cases, create, update, remove, merge, clear } = useCases()
   const [jurisdictions, setJurisdictions] = useState([])
   const [country, setCountry] = useState('hu')
   useEffect(() => { getJurisdictions().then(setJurisdictions).catch(() => {}) }, [])
@@ -88,7 +88,7 @@ export default function App() {
           />
         )}
         {view === 'calculator' && <Calculator key={JSON.stringify(calcInit)} initial={calcInit} fromContract={!!calcInit} country={country} />}
-        {view === 'cases' && <CasesList cases={cases} onOpen={openCase} onNew={() => setView('upload')} />}
+        {view === 'cases' && <CasesList cases={cases} onOpen={openCase} onNew={() => setView('upload')} onImport={merge} onClear={clear} />}
         {view === 'case' && current && (
           <CaseView
             key={current.id}

@@ -23,6 +23,7 @@ const EXPECTED = {
   hpt: ["267", "279", "288"],
   thm: ["2"],
   khr: ["11"],
+  panasz: ["1"],
 };
 const UA = { "user-agent": "contract-analyser-ingest/0.1" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

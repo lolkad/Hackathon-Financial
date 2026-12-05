@@ -10,6 +10,8 @@ import { draftComplaint, reviewReply } from "./dispute.js";
 import { analyzeDispute } from "./disputeAnalysis.js";
 import { listJurisdictions, getJurisdiction } from "./jurisdictions/index.js";
 import { extractFiles, MAX_FILES } from "./extract.js";
+import { legalFacts } from "./legalFacts.js";
+import { caseTimeline, NEXT_STEP_RULES } from "./timeline.js";
 import { calculateLoan } from "./calc/loan.js";
 import { loadCorpus } from "./rag/index.js";
 
@@ -37,6 +39,11 @@ app.post("/api/complaint", handle((req) => draftComplaint(req.body || {})));
 app.post("/api/review-reply", handle((req) => reviewReply(req.body || {})));
 // Dispute analysis: both parties' positions, strengths and the next step, built on the case's life path.
 app.post("/api/dispute-analysis", handle((req) => analyzeDispute(req.body || {})));
+// Dispute timeline: events, legal deadlines with sources and assumptions, and the rule-based next step. No AI, instant.
+app.post("/api/case-timeline", handle(async (req) => {
+  const c = req.body?.case || {};
+  return { ...caseTimeline(c, getJurisdiction(req.body?.country || c.country)), rules: NEXT_STEP_RULES.map(({ when, path }) => ({ when, path })) };
+}));
 
 // Loan cost calculator: real THM, total cost and legal-cap checks. Plain maths, no AI, instant.
 app.post("/api/loan-calc", handle(async (req) => calculateLoan(req.body || {}, req.body?.country)));
@@ -47,7 +54,8 @@ app.get("/api/health", (_req, res) => res.json({ ok: true, demoMode: demoMode() 
 app.get("/api/jurisdictions", handle(async () =>
   listJurisdictions().map((j) => {
     const c = loadCorpus(j.code);
-    return { ...j, corpus: { kind: c.kind, builtAt: c.builtAt, sections: c.chunks.length } };
+    // Deadlines and forum rules, each with verified: true/false against the law text.
+    return { ...j, ...legalFacts(getJurisdiction(j.code)), corpus: { kind: c.kind, builtAt: c.builtAt, sections: c.chunks.length } };
   }),
 ));
 
