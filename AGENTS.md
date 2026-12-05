@@ -12,9 +12,10 @@ Hungary is the pilot country. Contracts and law texts are Hungarian; **the UI an
 
 ```
 backend/   Node.js (ESM) + Express, port 3001; serves frontend/dist in production
-  src/server.js              routes: /api/analyze, /api/loan-calc, /api/complaint,
+  src/server.js              routes: /api/analyze, /api/extract, /api/loan-calc, /api/complaint,
                              /api/review-reply, /api/dispute-analysis, /api/jurisdictions, /api/health
   src/analyze.js             contract analysis (Claude call, structured output)
+  src/extract.js             uploads -> text: PDF text (MuPDF), scans and photos via local OCR (Tesseract)
   src/prompt.js, schema.js   prompt and response schema (zod)
   src/pseudonymize.js        personal data -> aliases before any AI call
   src/rag/                   BM25 retrieval over law sections + citation verification

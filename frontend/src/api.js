@@ -1,11 +1,12 @@
 const BASE = import.meta.env.VITE_API_URL || ''
 
-// Sends a file or plain text to the backend. Returns { text, analysis, privacy }.
-export async function analyze({ file, text, names, country }) {
+// Sends files (PDF, photos, text) or plain text to the backend. Returns { text, extraction, analysis, privacy, meta }.
+export async function analyze({ files = [], file, text, names, country }) {
+  if (file) files = [file]
   let res
-  if (file) {
+  if (files.length) {
     const form = new FormData()
-    form.append('file', file)
+    for (const f of files) form.append('files', f)
     if (names) form.append('names', names)
     if (country) form.append('country', country)
     res = await fetch(`${BASE}/api/analyze`, { method: 'POST', body: form })

@@ -2,14 +2,14 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import multer from "multer";
-import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import Anthropic from "@anthropic-ai/sdk";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { analyzeContract, AnalysisError, demoMode } from "./analyze.js";
 import { draftComplaint, reviewReply } from "./dispute.js";
 import { analyzeDispute } from "./disputeAnalysis.js";
-import { listJurisdictions } from "./jurisdictions/index.js";
+import { listJurisdictions, getJurisdiction } from "./jurisdictions/index.js";
+import { extractFiles, MAX_FILES } from "./extract.js";
 import { calculateLoan } from "./calc/loan.js";
 import { loadCorpus } from "./rag/index.js";
 
@@ -18,18 +18,10 @@ app.use(cors({ origin: process.env.CORS_ORIGIN || true }));
 app.use(express.json({ limit: "2mb" }));
 
 // Files stay in memory only and are never written to disk.
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
-
-async function extractText(file) {
-  const name = file.originalname.toLowerCase();
-  if (file.mimetype === "application/pdf" || name.endsWith(".pdf")) {
-    return (await pdfParse(file.buffer)).text;
-  }
-  if (file.mimetype.startsWith("text/") || /\.(txt|md)$/.test(name)) {
-    return file.buffer.toString("utf8");
-  }
-  throw new AnalysisError("Only PDF or text files can be uploaded.", 415);
-}
+// Field "file" (one file) and/or "files" (several, e.g. one photo per page, in page order).
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: MAX_FILES } })
+  .fields([{ name: "file", maxCount: 1 }, { name: "files", maxCount: MAX_FILES }]);
+const uploadedFiles = (req) => [...(req.files?.file || []), ...(req.files?.files || [])];
 
 // Wraps an async handler with the shared error responses.
 const handle = (fn) => async (req, res) => {
@@ -59,20 +51,35 @@ app.get("/api/jurisdictions", handle(async () =>
   }),
 ));
 
-// Multipart upload (field "file") or JSON body { "text": "..." }.
-app.post("/api/analyze", upload.single("file"), async (req, res) => {
+// Text from PDFs, scans and photos (OCR), without analysing it. Lets the UI show the text for checking first.
+app.post("/api/extract", upload, handle(async (req) =>
+  extractFiles(uploadedFiles(req), getJurisdiction(req.body?.country)),
+));
+
+// Multipart upload (fields "file" / "files") or JSON body { "text": "..." }.
+app.post("/api/analyze", upload, async (req, res) => {
   try {
-    const text = req.file ? await extractText(req.file) : req.body?.text;
+    const files = uploadedFiles(req);
+    const { text, extraction } = files.length
+      ? await extractFiles(files, getJurisdiction(req.body?.country))
+      : { text: req.body?.text, extraction: null };
     // Optional extra names to hide, comma-separated.
     const names = String(req.body?.names || "").split(",").map((n) => n.trim());
     const { analysis, privacy, meta } = await analyzeContract(text, { extraNames: names, country: req.body?.country });
-    res.json({ text, analysis, privacy, meta });
+    res.json({ text, extraction, analysis, privacy, meta });
   } catch (err) {
     sendError(res, err);
   }
 });
 
+// Errors thrown by middleware (e.g. multer's file-size limit) get the same JSON responses.
+app.use((err, _req, res, _next) => sendError(res, err));
+
 function sendError(res, err) {
+  if (err instanceof multer.MulterError) {
+    const tooBig = err.code === "LIMIT_FILE_SIZE";
+    return res.status(413).json({ error: tooBig ? "A file is too big (max 15 MB each)." : `Upload problem: ${err.message}.` });
+  }
   if (err instanceof AnalysisError || ([400, 422].includes(err.status) && !(err instanceof Anthropic.APIError))) {
     return res.status(err.status).json({ error: err.message });
   }
