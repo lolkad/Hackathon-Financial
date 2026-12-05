@@ -16,11 +16,17 @@ Node 20+ recommended (works on 18.17+).
 ## API
 - `GET /api/health` → `{ ok, demoMode }`
 - `POST /api/analyze`
-  - multipart form, field `file` (PDF, .txt, .md, max 10 MB), **or**
+  - multipart form: field `file` (one file) and/or `files` (several, in page order, e.g. one phone photo per page). PDF, JPG/PNG/WebP/TIFF/BMP photo or scan, .txt, .md; max 15 MB each, 10 files, 15 OCR pages per request; **or**
   - JSON `{ "text": "..." }`
-  - optional field `names`: extra names to hide, comma-separated
-  - → `{ text, analysis, privacy }`. `analysis` follows `src/schema.js` (same as step1/schema.json). `analysis._source` is `"ai"` or `"demo"`.
-  - Errors: `{ error }` in English, status 413/415/422/429/502.
+  - optional field `names`: extra names to hide, comma-separated; `country` (default `hu`)
+  - → `{ text, extraction, analysis, privacy, meta }`. `analysis` follows `src/schema.js` (same as step1/schema.json). `analysis._source` is `"ai"` or `"demo"`. `extraction` is `null` for JSON text, see below for files.
+  - Errors: `{ error }` in English, status 400/413/415/422/429/502.
+- `POST /api/extract`: same multipart fields as above, only reads the text (no AI, no analysis). → `{ text, extraction }`. Use it to show OCR'd text to the user for checking or correcting, then send the corrected text to `/api/analyze` as JSON.
+
+### Reading files (PDF, scans, photos)
+`src/extract.js`, all on this server, nothing is sent out: MuPDF reads PDF text; a PDF page with (almost) no embedded text and any photo is rendered and read by Tesseract (WASM, Hungarian model from `@tesseract.js-data/hun`; the OCR language is `ocr` in the country file). Sideways or upside-down photos are retried rotated. Common OCR slips that change numbers are fixed (`29,9 96` → `29,9 %`). Speed on the VPS: about 4–5 s per scanned page/photo, PDF text is instant. iPhone HEIC photos are rejected with a message (iOS Safari usually converts to JPG on upload).
+
+`extraction` = `{ method: "text" | "ocr" | "mixed", files: [{ name, kind: "pdf" | "image" | "text", pages, ocrPages, confidence }], ocrPages, confidence (lowest page, 0–100, null without OCR), warnings: [string] }`. When `ocrPages > 0`, show `warnings` to the user: OCR can misread digits, so amounts, interest and THM should be checked against the paper.
 
 For the frontend: highlight each `analysis.risks[i].quote` inside `text` (exact substring match), colour by `severity`.
 
@@ -60,7 +66,7 @@ Both alias personal data before the AI call (effort `low`, faster) and have demo
 No API key, or `DEMO_MODE=1` → returns `src/sample-response.json` instantly. Use `DEMO_MODE=1` as the backup during the live demo.
 
 ## AI call
-`src/analyze.js`: Claude (`claude-opus-5-5`, effort `medium`) with structured outputs, so the reply always matches the schema. Server-side refusal fallback is on (`fallbacks: "default"`). Uploaded files are kept in memory only, never written to disk.
+`src/analyze.js`: Claude (`claude-opus-5-5`, effort `medium`) with structured outputs, so the reply always matches the schema. Server-side refusal fallback is on (`fallbacks: "default"`). Uploaded files are kept in memory only, never written to disk. Text read from files goes through the same pseudonymisation as pasted text before the AI call.
 
 ## Privacy: aliases (step 3)
 `src/pseudonymize.js` replaces personal data with aliases before the AI call: `[PERSON_1]`, `[ADDRESS_1]`, `[TAX_ID_1]`, `[SOCIAL_SECURITY_NO_1]`, `[ID_CARD_1]`, `[PHONE_1]`, `[EMAIL_1]`, `[BANK_ACCOUNT_1]`, `[IBAN_1]`, `[DATE_OF_BIRTH_1]`. The same value always gets the same alias. The AI's answer is mapped back, so the user sees the real names; the mapping exists only in memory for that one request.

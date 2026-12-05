@@ -2,23 +2,24 @@ import { useState } from 'react'
 import demoContract from '../demoContract.md?raw'
 
 export default function UploadForm({ onSubmit, error, jurisdictions = [], country, setCountry }) {
-  const [file, setFile] = useState(null)
+  // Several files are allowed: e.g. one phone photo per page, in page order.
+  const [files, setFiles] = useState([])
   const [text, setText] = useState('')
   const [dragging, setDragging] = useState(false)
 
-  const canSubmit = file || text.trim().length > 50
+  const canSubmit = files.length > 0 || text.trim().length > 50
 
   function submit(e) {
     e.preventDefault()
     if (!canSubmit) return
-    onSubmit(file ? { file } : { text })
+    onSubmit(files.length ? { files } : { text })
   }
 
   function onDrop(e) {
     e.preventDefault()
     setDragging(false)
-    const f = e.dataTransfer.files?.[0]
-    if (f) setFile(f)
+    const dropped = [...(e.dataTransfer.files || [])]
+    if (dropped.length) setFiles(dropped)
   }
 
   return (
@@ -43,30 +44,33 @@ export default function UploadForm({ onSubmit, error, jurisdictions = [], countr
       {error && <div className="alert">{error}</div>}
 
       <label
-        className={`dropzone ${dragging ? 'dragging' : ''} ${file ? 'has-file' : ''}`}
+        className={`dropzone ${dragging ? 'dragging' : ''} ${files.length ? 'has-file' : ''}`}
         onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
       >
         <input
           type="file"
-          accept=".pdf,.txt,.md,application/pdf,text/plain"
-          onChange={(e) => setFile(e.target.files?.[0] || null)}
+          accept=".pdf,.txt,.md,application/pdf,text/plain,image/*"
+          multiple
+          onChange={(e) => setFiles([...(e.target.files || [])])}
         />
-        {file ? (
+        {files.length ? (
           <>
-            <strong>{file.name}</strong>
-            <span className="muted">{(file.size / 1024).toFixed(0)} KB · click to change</span>
+            <strong>{files.length === 1 ? files[0].name : `${files.length} files`}</strong>
+            <span className="muted">
+              {(files.reduce((n, f) => n + f.size, 0) / 1024).toFixed(0)} KB · click to change
+            </span>
           </>
         ) : (
           <>
-            <strong>Drop your PDF here, or click to choose a file</strong>
-            <span className="muted">PDF or text file, up to 10 MB</span>
+            <strong>Drop your PDF or photos here, or click to choose</strong>
+            <span className="muted">PDF, phone photo or scan (one photo per page), up to 15 MB each</span>
           </>
         )}
       </label>
 
-      {!file && (
+      {!files.length && (
         <>
           <div className="or">or paste the text</div>
           <textarea
@@ -85,7 +89,7 @@ export default function UploadForm({ onSubmit, error, jurisdictions = [], countr
         <button
           type="button"
           className="ghost"
-          onClick={() => { setFile(null); setText(demoContract) }}
+          onClick={() => { setFiles([]); setText(demoContract) }}
         >
           Load demo contract
         </button>

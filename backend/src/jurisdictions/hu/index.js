@@ -8,6 +8,8 @@ export default {
   contractLanguage: "Hungarian",
   letterLanguage: "Hungarian",
   status: "pilot",
+  // OCR for scans and phone photos: Tesseract language code and the npm package with its trained data.
+  ocr: { lang: "hun", data: "@tesseract.js-data/hun" },
 
   // Statutes to index for retrieval (RAG). `njt` is the id on the official
   // Nemzeti Jogszabálytár (njt.jog.gov.hu); scripts/ingest.js downloads them.
