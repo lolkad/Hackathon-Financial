@@ -54,6 +54,8 @@ Open http://localhost:5173 and click "Load demo contract".
 
 ## Team workflow
 
+- Using an AI coding agent? It reads [AGENTS.md](AGENTS.md) (Claude Code: [CLAUDE.md](CLAUDE.md)) with the project rules.
+
 - `main` is the demo-ready branch. Work on a feature branch and open a pull request.
 - Never commit `.env` or API keys. `.env.example` lists the variables.
 - Generated files stay out of git: `node_modules/`, `frontend/dist/`, `backend/laws/*/corpus.json`, `backend/laws/*/raw/`.
@@ -61,4 +63,4 @@ Open http://localhost:5173 and click "Load demo contract".
 
 ## Disclaimer
 
-This is a hackathon prototype. It gives information, not legal advice. The seed law set in `backend/laws/hu/corpus.seed.json` is hand-written development text, not the official law.
+This is a hackathon prototype. It gives information, not legal advice. Law quotes come from the official texts on njt.jog.gov.hu once `npm run ingest -- hu` has run; until then the small seed set in `backend/laws/hu/corpus.seed.json` is hand-written development text, not the official law.
