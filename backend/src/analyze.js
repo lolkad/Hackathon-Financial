@@ -4,6 +4,7 @@ import { analysisSchema } from "./schema.js";
 import { systemPrompt, userPrompt } from "./prompt.js";
 import { pseudonymize } from "./pseudonymize.js";
 import { getJurisdiction } from "./jurisdictions/index.js";
+import { verifyContractQuotes } from "./quoteCheck.js";
 import { retrieve, sourcesBlock, verifyCitations, loadCorpus, coreSectionIds } from "./rag/index.js";
 
 const SAMPLE = JSON.parse(readFileSync(new URL("./sample-response.json", import.meta.url), "utf8"));
@@ -66,7 +67,7 @@ export async function analyzeContract(text, { extraNames = [], country } = {}) {
     for (const r of sample.risks) {
       r.legal_basis = (r.legal_basis || []).map((b) => ({ source_id: all.find((c) => c.ref === b.ref)?.sourceId, quote: b.quote }));
     }
-    return { analysis: { ...attachLegalBasis(sample, all, corpus.kind), _source: "demo" }, privacy, meta };
+    return { analysis: { ...verifyContractQuotes(attachLegalBasis(sample, all, corpus.kind), text), _source: "demo" }, privacy, meta };
   }
 
   const client = new Anthropic();
@@ -85,6 +86,7 @@ export async function analyzeContract(text, { extraNames = [], country } = {}) {
   if (response.stop_reason === "max_tokens") throw new AnalysisError("The analysis got too long, please try again.", 502);
   const block = response.content.find((b) => b.type === "text");
   if (!block) throw new AnalysisError("Empty AI response.", 502);
-  const result = attachLegalBasis(pseudo.restore(JSON.parse(block.text)), sources, corpus.kind);
+  // Contract quotes are checked against the original text (after restoring aliases), like the law quotes.
+  const result = verifyContractQuotes(attachLegalBasis(pseudo.restore(JSON.parse(block.text)), sources, corpus.kind), text);
   return { analysis: { ...result, _source: "ai", _model: MODEL }, privacy, meta };
 }

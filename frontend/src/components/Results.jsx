@@ -89,7 +89,9 @@ export default function Results({ data, onReset, onStartCase, onOpenCalc }) {
               <p>{r.explanation}</p>
               <p className="todo"><strong>What to do:</strong> {r.what_to_do}</p>
               <LegalBasis items={r.legal_basis} emptyText="No law passage found for this point; worth having it checked." />
-              {!shown.includes(r.quote) && <p className="muted small">“{r.quote}”</p>}
+              {!shown.includes(r.quote) && (
+                <p className="muted small">“{r.quote}”{r.quote_check === 'not_found' && ' (these exact words were not found in your document; check the clause yourself)'}</p>
+              )}
             </article>
           ))}
         </section>

@@ -83,10 +83,28 @@ export default {
   // Numbers for the loan cost calculator. Each names its legal source; the corpus section is shown to the user.
   lending: {
     currency: "HUF",
+    // The THM cap uses the base rate valid on the first day of the month before each calendar half-year,
+    // for that whole half-year (Fhtv. 17/A. § (4)): 1 June for July-December, 1 December for January-June.
+    // So only the rates valid on those days matter. Add an entry whenever a new half-year starts.
+    baseRateHistory: [
+      { value: 6.5, effectiveFrom: "2025-11-19", source: "MNB Monetary Council decision of 18 November 2025 (unchanged, effective 19 November 2025)", url: "https://www.mnb.hu/en/monetary-policy/the-monetary-council/press-releases/2025/press-release-on-the-monetary-council-meeting-of-18-november-2025" },
+      { value: 6.25, effectiveFrom: "2026-05-27", source: "MNB Monetary Council decision of 26 May 2026 (unchanged, effective 27 May 2026)", url: "https://www.mnb.hu/en/monetary-policy/the-monetary-council/press-releases/2026/press-release-on-the-monetary-council-meeting-of-26-may-2026" },
+      { value: 5.5, effectiveFrom: "2026-11-18", source: "MNB Monetary Council decision of 17 November 2026", url: "https://www.mnb.hu/monetaris-politika/a-monetaris-tanacs/kozlemenyek/2026/kozlemeny-a-monetaris-tanacs-2026-november-17-i-uleserol" },
+    ],
+    baseRateRule: { sectionId: "fhtv-17/A", ref: "Fhtv. 17/A. § (4)", quote: "az érintett naptári félévet megelőző hónap első napján érvényes jegybanki alapkamat irányadó az adott naptári félév teljes időtartamára" },
+    // Latest decision, kept for display; the cap itself is computed per half-year from the history above.
     baseRate: { value: 5.5, asOf: "2026-11-17", source: "MNB Monetary Council decision of 17 November 2026", url: "https://www.mnb.hu/monetaris-politika/a-monetaris-tanacs/kozlemenyek/2026/kozlemeny-a-monetaris-tanacs-2026-november-17-i-uleserol" },
-    thmCap: { spreadPoints: 24, sectionId: "fhtv-17/A", ref: "Fhtv. 17/A. § (1)", note: "THM may not exceed the central bank base rate + 24 percentage points (higher cap for credit cards, overdrafts and some goods loans: + 39 points)." },
-    lateInterest: { multiplier: 1.5, plusPoints: 3, sectionId: "fhtv-17/F", ref: "Fhtv. 17/F. §", note: "Late-payment interest: at most 1.5 x the contract interest rate + 3 points, and never above the THM cap." },
-    prepayment: { maxPct: 1, maxPctLastYear: 0.5, sectionId: "fhtv-24", ref: "Fhtv. 24. §", note: "Prepayment fee: at most 1% of the prepaid amount, 0.5% if less than a year is left." },
+    thmCap: { spreadPoints: 24, sectionId: "fhtv-17/A", ref: "Fhtv. 17/A. § (1)", quote: "jegybanki alapkamat 24 százalékponttal növelt mértékét", note: "THM may not exceed the central bank base rate + 24 percentage points (higher cap for credit cards, overdrafts and some goods loans: + 39 points)." },
+    lateInterest: { multiplier: 1.5, plusPoints: 3, sectionId: "fhtv-17/F", ref: "Fhtv. 17/F. §", quote: "ügyleti kamat másfélszeresének legfeljebb 3 százalékponttal növelt mértékét", note: "Late-payment interest: at most 1.5 x the contract interest rate + 3 points, and never above the THM cap." },
+    // Checked against the official Fhtv. 24. § text (2026-12-05). The fee is a cost refund the lender may claim
+    // only while the interest rate is fixed, and none at all for prepayments up to 500,000 HUF once in 12 months.
+    prepayment: {
+      maxPct: 1, maxPctLastYear: 0.5, freeUpTo: 500000, sectionId: "fhtv-24", ref: "Fhtv. 24. §",
+      quote: "nem haladhatja meg az előtörlesztett összeg egy százalékát",
+      onlyFixedQuote: "ha az előtörlesztés olyan időszakra esik, amikor a hitelkamat rögzített",
+      freeQuote: "nem haladja meg az ötszázezer forintot",
+      note: "Prepayment costs: only while the interest rate is fixed, at most 1% of the prepaid amount (0.5% if at most a year is left), and nothing for prepayments up to 500,000 HUF once in 12 months.",
+    },
   },
 
   helpLinks: [
