@@ -1,0 +1,69 @@
+/* Landing page layout. Ported from docs/landing/index.html ("PAGE LAYOUT (landing only)").
+   Tokens and components come from design-system.css. Every rule is scoped under .landing
+   so the un-prefixed class names (section, .head, .hero, .panel, .rule ...) cannot leak into the app views. */
+
+/* Skip link: first focusable element on the page */
+.landing .skip{position:absolute;left:-999px;top:12px;z-index:10;background:var(--brand);color:var(--brand-ink);padding:10px 16px;border-radius:var(--r-md);font-weight:600;text-decoration:none}
+.landing .skip:focus{left:12px}
+html:has(.landing){scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html:has(.landing){scroll-behavior:auto}}
+
+/* index.css gives every <main> the app's width and padding; the landing sections manage their own */
+.landing main{max-width:none;margin:0;padding:0}
+
+.landing section{padding:var(--s-16) 0}
+.landing section.tight{padding-top:0}
+.landing .head{display:flex;flex-direction:column;gap:14px;margin-bottom:var(--s-10);max-width:680px}
+.landing .head.flush{margin:0}.landing .head.sm{margin-bottom:30px}
+.landing #langbtn{background:none;border:1px solid var(--line-strong);color:var(--mute);border-radius:8px;padding:6px 10px;font:600 .8rem var(--body);cursor:pointer}
+.landing .hero{padding:72px 0 var(--s-12)}
+.landing .hero-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:var(--s-12);align-items:center}
+.landing .hero-copy{display:flex;flex-direction:column;gap:26px;align-items:flex-start}
+.landing .cta-row{display:flex;gap:var(--s-3);flex-wrap:wrap}
+.landing .hero-visual{position:relative;padding-bottom:34px}
+.landing .hl.sweep.b{animation-delay:1.1s}
+.landing .note{position:absolute;right:-18px;bottom:-34px;width:min(330px,86%);padding:16px 18px;gap:0;font-size:.94rem;line-height:1.5;border-radius:14px;box-shadow:var(--shadow)}
+.landing .note b{display:block;font:700 var(--fs-xs) var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--onink);margin-bottom:6px}
+.landing .eg{font-size:.78rem;color:var(--mute);margin-top:10px}
+.landing .proof{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s-3);margin-top:var(--s-10);grid-column:1/-1}
+.landing .proof .card{flex-direction:row;align-items:flex-start;gap:10px;padding:16px 18px;border-radius:14px;font-weight:600;font-size:.98rem}
+.landing .proof .card::before{content:"";flex:none;width:10px;height:10px;margin-top:.5em;border-radius:50%;background:var(--brand)}
+.landing .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-5);counter-reset:s}
+.landing .step{gap:var(--s-3);counter-increment:s}
+.landing .step::before{content:counter(s);font:800 2.6rem/1 var(--display);color:var(--brand)}
+.landing .step .chip-row{margin-top:var(--s-1)}
+.landing .explore{background:var(--soft)}
+.landing .explorer{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:start}
+.landing .explorer .doc{font-size:1.05rem}
+.landing .panel{position:sticky;top:88px}
+.landing .cost{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-12);align-items:center}
+.landing .cost .card{gap:var(--s-4);padding:30px}
+.landing .cost .bars{margin:6px 0}
+.landing .cost .sub{font-size:1rem}
+.landing .trust{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-12);align-items:start}
+.landing .rules{display:flex;flex-direction:column;gap:22px}
+.landing .rule{display:grid;grid-template-columns:44px 1fr;gap:var(--s-4)}
+.landing .rule i{width:44px;height:44px;border-radius:var(--r-md);background:var(--soft);display:grid;place-items:center}
+.landing .rule i svg{width:22px;height:22px;stroke:var(--brand);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.landing .rule p{color:var(--mute);font-size:.97rem;margin-top:3px}
+.landing .never .q{font:700 1.7rem/1.15 var(--display);letter-spacing:-.02em}
+.landing .never s{opacity:.55;text-decoration-thickness:2px}
+.landing .never p:not(.q){opacity:.8;font-size:.97rem}
+.landing .who{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-4)}
+.landing .faq{max-width:780px}
+.landing .final{border-radius:var(--r-2xl);padding:64px var(--s-8);text-align:center;align-items:center;gap:22px}
+.landing .final h2{max-width:20ch}
+.landing .final .lead{color:inherit;opacity:.9;font-size:1.15rem;max-width:46ch}
+.landing .final .fine{color:inherit;opacity:.8;max-width:56ch}
+.landing footer{padding:40px 0 var(--s-12);color:var(--mute);font-size:.9rem}
+.landing footer .wrap{display:flex;flex-direction:column;gap:10px}
+@media (max-width:900px){
+  .landing .hero-grid,.landing .explorer,.landing .trust,.landing .cost{grid-template-columns:1fr}
+  .landing .steps{grid-template-columns:1fr}
+  .landing .proof{grid-template-columns:1fr 1fr}
+  .landing .who{grid-template-columns:1fr 1fr}
+  .landing .panel{position:static}
+  .landing section{padding:var(--s-12) 0}
+  .landing .note{position:static;width:100%;margin-top:14px}
+}
+@media (max-width:520px){.landing .who,.landing .proof{grid-template-columns:1fr}.landing h1{font-size:2.4rem}}

@@ -7,14 +7,8 @@ import Results from './components/Results.jsx'
 import CasesList from './components/CasesList.jsx'
 import CaseView from './components/CaseView.jsx'
 import Calculator, { termsToForm } from './components/Calculator.jsx'
-import Home from './components/Home.jsx'
-
-function toggleTheme() {
-  const root = document.documentElement
-  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
-  root.dataset.theme = dark ? 'light' : 'dark'
-  localStorage.setItem('theme', root.dataset.theme)
-}
+import Landing from './components/landing/Landing.jsx'
+import { toggleTheme } from './useTheme.js'
 
 export default function App() {
   // view: home | upload | loading | results | cases | case | calculator
@@ -46,15 +40,7 @@ export default function App() {
   const openCount = cases.filter((c) => c.stage !== 'closed').length
 
   if (view === 'home') {
-    const go = (fn) => () => { fn(); window.scrollTo(0, 0) }
-    return (
-      <Home
-        openCount={openCount}
-        onAnalyze={go(() => setView('upload'))}
-        onCalc={() => openCalc(null)}
-        onCases={go(() => setView('cases'))}
-      />
-    )
+    return <Landing onTry={() => { setView('upload'); window.scrollTo(0, 0) }} />
   }
 
   return (
