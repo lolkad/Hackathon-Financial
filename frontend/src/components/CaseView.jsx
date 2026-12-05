@@ -65,13 +65,13 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
   return (
     <div className="case">
       <div className="case-head">
-        <button className="ghost" onClick={onBack}>← My disputes</button>
+        <button className="btn ghost" onClick={onBack}>← My disputes</button>
         <div>
           <h1>Dispute: {c.institution || 'financial institution'}</h1>
           <p className="muted">{c.contractType} · started {fmtDate(c.createdAt)} · {c.risks.length} disputed clause(s)</p>
         </div>
       </div>
-      {error && <div className="alert">{error}</div>}
+      {error && <div className="alert risk" role="alert">{error}</div>}
 
       <ol className="timeline">
         {/* 0. Problem */}
@@ -89,15 +89,15 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
             <div className="stage-body">
               <p className="small muted">Under Hungarian rules you first have to complain to the institution in writing. Your details are filled into the letter only here in your browser; the AI never sees them.</p>
               <div className="grid2">
-                <label>Institution name<input value={c.institution} onChange={(e) => set({ institution: e.target.value })} placeholder="e.g. VillámKölcsön Zrt." /></label>
-                <label>Contract number<input value={c.details.contractNo} onChange={(e) => set({ details: { ...c.details, contractNo: e.target.value } })} /></label>
-                <label>Your name<input value={c.details.name} onChange={(e) => set({ details: { ...c.details, name: e.target.value } })} /></label>
-                <label>Your address<input value={c.details.address} onChange={(e) => set({ details: { ...c.details, address: e.target.value } })} /></label>
+                <label>Institution name<input className="input" value={c.institution} onChange={(e) => set({ institution: e.target.value })} placeholder="e.g. VillámKölcsön Zrt." /></label>
+                <label>Contract number<input className="input" value={c.details.contractNo} onChange={(e) => set({ details: { ...c.details, contractNo: e.target.value } })} /></label>
+                <label>Your name<input className="input" value={c.details.name} onChange={(e) => set({ details: { ...c.details, name: e.target.value } })} /></label>
+                <label>Your address<input className="input" value={c.details.address} onChange={(e) => set({ details: { ...c.details, address: e.target.value } })} /></label>
               </div>
               <label>Anything else to add? (optional)
-                <textarea rows={2} value={c.note} onChange={(e) => set({ note: e.target.value })} />
+                <textarea className="textarea" rows={2} value={c.note} onChange={(e) => set({ note: e.target.value })} />
               </label>
-              <button className="primary" disabled={!!busy} onClick={() => run('letter', async () => {
+              <button className="btn" disabled={!!busy} onClick={() => run('letter', async () => {
                 const letter = await draftComplaint({ contractType: c.contractType, risks: c.risks, note: c.note, country })
                 set({ letter }, 'Complaint letter drafted.')
               })}>
@@ -109,7 +109,7 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
                     <div className="letter">
                       <span className="small muted">To send, in Hungarian (editable)</span>
                       <strong>Tárgy: {fillLetter(c.letter.subject, c)}</strong>
-                      <textarea rows={16} value={filled} onChange={(e) => set({ letter: { ...c.letter, body: e.target.value } })} />
+                      <textarea className="textarea" rows={16} value={filled} onChange={(e) => set({ letter: { ...c.letter, body: e.target.value } })} />
                     </div>
                     {c.letter.body_en && (
                       <div className="letter">
@@ -121,12 +121,12 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
                   </div>
                   <LegalBasis items={c.letter.legal_basis} />
                   <div className="actions">
-                    <button className="ghost" onClick={() => navigator.clipboard.writeText(filled)}>Copy</button>
-                    <button className="ghost" onClick={download}>Download</button>
+                    <button className="btn ghost" onClick={() => navigator.clipboard.writeText(filled)}>Copy</button>
+                    <button className="btn ghost" onClick={download}>Download</button>
                   </div>
                   <div className="sent-row">
-                    <label>Date sent<input type="date" value={sentDate} max={today()} onChange={(e) => setSentDate(e.target.value)} /></label>
-                    <button className="primary" onClick={() => set({ stage: 'waiting', sentAt: new Date(sentDate).toISOString() }, `Complaint sent (${fmtDate(sentDate)}).`)}>
+                    <label>Date sent<input className="input" type="date" value={sentDate} max={today()} onChange={(e) => setSentDate(e.target.value)} /></label>
+                    <button className="btn" onClick={() => set({ stage: 'waiting', sentAt: new Date(sentDate).toISOString() }, `Complaint sent (${fmtDate(sentDate)}).`)}>
                       I sent it
                     </button>
                   </div>
@@ -147,17 +147,17 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
                 {overdue ? `The deadline passed ${-left} day(s) ago.` : `${left} day(s) left until the deadline.`}
               </div>
               <label>Got a reply? Paste it here (any language):
-                <textarea rows={6} value={replyDraft} onChange={(e) => setReplyDraft(e.target.value)} placeholder="Text of the bank's reply…" />
+                <textarea className="textarea" rows={6} value={replyDraft} onChange={(e) => setReplyDraft(e.target.value)} placeholder="Text of the bank's reply…" />
               </label>
               <div className="actions">
-                <button className="primary" disabled={!!busy || replyDraft.trim().length < 20} onClick={() => run('review', async () => {
+                <button className="btn" disabled={!!busy || replyDraft.trim().length < 20} onClick={() => run('review', async () => {
                   const daysSinceSent = Math.floor((Date.now() - new Date(c.sentAt)) / 864e5)
                   const review = await reviewReply({ risks: c.risks, reply: replyDraft, daysSinceSent, country })
                   set({ stage: 'review', reply: replyDraft, review }, 'Reply received and reviewed by AI.')
                 })}>{busy === 'review' ? 'Reviewing…' : 'Review the reply'}</button>
-                <button className="ghost" onClick={() => setReplyDraft('Tisztelt Ügyfelünk! Panaszát kivizsgáltuk. Az előtörlesztési díjat a jogszabályi maximumra, 1 %-ra módosítjuk. A kamatmódosításra, a szerződéskezelési díjra és a felmondási feltételekre vonatkozó kifogásait nem tudjuk elfogadni, mivel azok az Általános Szerződési Feltételekben szerepelnek, amelyeket Ön aláírásával elfogadott. Üdvözlettel: Ügyfélszolgálat')}>Demo reply</button>
+                <button className="btn ghost" onClick={() => setReplyDraft('Tisztelt Ügyfelünk! Panaszát kivizsgáltuk. Az előtörlesztési díjat a jogszabályi maximumra, 1 %-ra módosítjuk. A kamatmódosításra, a szerződéskezelési díjra és a felmondási feltételekre vonatkozó kifogásait nem tudjuk elfogadni, mivel azok az Általános Szerződési Feltételekben szerepelnek, amelyeket Ön aláírásával elfogadott. Üdvözlettel: Ügyfélszolgálat')}>Demo reply</button>
                 {overdue && (
-                  <button className="ghost" onClick={() => set({ stage: 'escalated', escalation: { type: 'mnb', at: null } }, 'The bank did not reply in time.')}>
+                  <button className="btn ghost" onClick={() => set({ stage: 'escalated', escalation: { type: 'mnb', at: null } }, 'The bank did not reply in time.')}>
                     They didn't reply
                   </button>
                 )}
@@ -171,7 +171,7 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
           <h3>3. What does the reply mean?</h3>
           {c.review && (
             <div className="stage-body">
-              <p className={`sev-${{ accepted: "low", partial: "mid" }[c.review.outcome] || "high"}`}><span className="pill">{OUTCOME_LABEL[c.review.outcome]}</span> {c.review.summary}</p>
+              <p className={`sev-${{ accepted: "low", partial: "mid" }[c.review.outcome] || "high"}`}><span className="sev-pill">{OUTCOME_LABEL[c.review.outcome]}</span> {c.review.summary}</p>
               {c.review.unanswered_points?.length > 0 && (
                 <>
                   <p className="small"><strong>Points left unanswered:</strong></p>
@@ -186,9 +186,9 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
               <LegalBasis items={c.review.legal_basis} />
               {c.stage === 'review' && (
                 <div className="actions">
-                  <button className="primary" onClick={() => set({ stage: 'escalated', escalation: { type: c.review.recommended_next === 'mnb' ? 'mnb' : 'pbt', at: null } }, 'Escalated to the next forum.')}>Escalate</button>
-                  <button className="ghost" onClick={() => set({ stage: 'closed', outcome: "The bank's reply settled the matter." }, 'Case closed: solved.')}>Solved, close it</button>
-                  <button className="ghost" onClick={() => set({ stage: 'letter', letter: null, review: null, reply: '' }, 'Starting a new complaint.')}>Write a new complaint</button>
+                  <button className="btn" onClick={() => set({ stage: 'escalated', escalation: { type: c.review.recommended_next === 'mnb' ? 'mnb' : 'pbt', at: null } }, 'Escalated to the next forum.')}>Escalate</button>
+                  <button className="btn ghost" onClick={() => set({ stage: 'closed', outcome: "The bank's reply settled the matter." }, 'Case closed: solved.')}>Solved, close it</button>
+                  <button className="btn ghost" onClick={() => set({ stage: 'letter', letter: null, review: null, reply: '' }, 'Starting a new complaint.')}>Write a new complaint</button>
                 </div>
               )}
             </div>
@@ -210,8 +210,8 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
                 <p className="small warn">⚠️ {e.warn}</p>
                 {c.stage === 'escalated' && !c.escalation.at && (
                   <div className="actions">
-                    <button className="primary" onClick={() => set({ escalation: { ...c.escalation, at: new Date().toISOString() } }, `Application filed: ${e.name}.`)}>I filed the application</button>
-                    <button className="ghost" onClick={() => set({ escalation: { type: other, at: null } })}>Instead: {ESCALATION[other].name}</button>
+                    <button className="btn" onClick={() => set({ escalation: { ...c.escalation, at: new Date().toISOString() } }, `Application filed: ${e.name}.`)}>I filed the application</button>
+                    <button className="btn ghost" onClick={() => set({ escalation: { type: other, at: null } })}>Instead: {ESCALATION[other].name}</button>
                   </div>
                 )}
                 {c.escalation.at && (
@@ -219,8 +219,8 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
                     <p className="small">Filed: {fmtDate(c.escalation.at)}{c.escalation.type === 'pbt' && <> · expected decision by: <strong>{fmtDate(addDays(c.escalation.at, DEADLINES.pbt))}</strong></>}</p>
                     {c.stage === 'escalated' && (
                       <div className="actions">
-                        <button className="primary" onClick={() => set({ stage: 'closed', outcome: 'Decision in your favour.' }, 'Case closed: favourable decision.')}>Favourable decision</button>
-                        <button className="ghost" onClick={() => set({ stage: 'closed', outcome: 'Decision against you. The next option is court; ask for free legal aid first.' }, 'Case closed: unfavourable decision.')}>Unfavourable decision</button>
+                        <button className="btn" onClick={() => set({ stage: 'closed', outcome: 'Decision in your favour.' }, 'Case closed: favourable decision.')}>Favourable decision</button>
+                        <button className="btn ghost" onClick={() => set({ stage: 'closed', outcome: 'Decision against you. The next option is court; ask for free legal aid first.' }, 'Case closed: unfavourable decision.')}>Unfavourable decision</button>
                       </div>
                     )}
                   </>
@@ -244,7 +244,7 @@ export default function CaseView({ c, update, onBack, onDelete, jurisdiction }) 
         <ul className="log small">
           {[...c.events].reverse().map((ev, i) => <li key={i}><span className="muted">{fmtDate(ev.at)}</span> {ev.text}</li>)}
         </ul>
-        <button className="ghost small" onClick={onDelete}>Delete dispute</button>
+        <button className="btn ghost sm" onClick={onDelete}>Delete dispute</button>
       </section>
     </div>
   )

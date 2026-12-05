@@ -26,7 +26,7 @@ export default function Results({ data, onReset, onStartCase, onOpenCalc }) {
     <div className="results">
       <section className={`verdict sev-${sevClass(a.overall_risk)}`}>
         <div>
-          <span className="pill">{RISK_LABEL[a.overall_risk] || a.overall_risk}</span>
+          <span className="sev-pill">{RISK_LABEL[a.overall_risk] || a.overall_risk}</span>
           <h1>{a.contract_type}</h1>
           <p>{a.summary}</p>
           {a._source === 'demo' && <p className="muted small">Demo mode: saved sample answer.</p>}
@@ -39,8 +39,8 @@ export default function Results({ data, onReset, onStartCase, onOpenCalc }) {
           )}
         </div>
         <div className="verdict-actions">
-          {a.loan_terms?.is_loan && <button className="primary" onClick={onOpenCalc}>Check the real cost →</button>}
-          <button className="ghost" onClick={onReset}>New contract</button>
+          {a.loan_terms?.is_loan && <button className="btn" onClick={onOpenCalc}>Check the real cost →</button>}
+          <button className="btn ghost" onClick={onReset}>New contract</button>
         </div>
       </section>
 
@@ -62,7 +62,7 @@ export default function Results({ data, onReset, onStartCase, onOpenCalc }) {
           {a.risks.length > 0 && (
             <div className="case-bar">
               <span className="small">Disagree? Tick the clauses and we'll guide you through the complaint.</span>
-              <button className="primary" disabled={!picked.size} onClick={() => onStartCase(a.risks.filter((r) => picked.has(r.id)))}>
+              <button className="btn" disabled={!picked.size} onClick={() => onStartCase(a.risks.filter((r) => picked.has(r.id)))}>
                 Start a dispute ({picked.size})
               </button>
             </div>

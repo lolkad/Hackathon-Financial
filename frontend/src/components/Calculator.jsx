@@ -49,7 +49,7 @@ export default function Calculator({ initial, country, fromContract }) {
   const fails = res?.checks.filter((c) => c.status === 'fail').length || 0
 
   return (
-    <div className="calc">
+    <div className="calc-page">
       <div>
         <h1>What does this loan really cost?</h1>
         <p className="lead">Enter the numbers from the loan contract. We compute the real THM (total annual cost) from the money you actually get and pay, including the fees the contract leaves out, and check it against the legal limits.</p>
@@ -68,10 +68,10 @@ export default function Calculator({ initial, country, fromContract }) {
               {f.hint && <span className="small muted">{f.hint}</span>}
             </label>
           ))}
-          {error && <div className="alert">{error}</div>}
+          {error && <div className="alert risk" role="alert">{error}</div>}
           <div className="actions">
-            <button className="primary" type="submit">Calculate</button>
-            <button className="ghost" type="button" onClick={() => { setForm(DEMO); run(DEMO) }}>Demo loan</button>
+            <button className="btn" type="submit">Calculate</button>
+            <button className="btn ghost" type="button" onClick={() => { setForm(DEMO); run(DEMO) }}>Demo loan</button>
           </div>
         </form>
 
@@ -80,7 +80,7 @@ export default function Calculator({ initial, country, fromContract }) {
           {res && (
             <>
               <section className={`card verdict-mini ${fails ? 'sev-high' : 'sev-low'}`}>
-                <span className="pill">{fails ? `${fails} legal limit(s) broken` : 'No limit broken'}</span>
+                <span className="sev-pill">{fails ? `${fails} legal limit(s) broken` : 'No limit broken'}</span>
                 <h2>You get {ft(r.netReceived)} and pay back {ft(r.totalPaid)}.</h2>
                 <p>The loan costs you <strong>{ft(r.totalCost)}</strong>, that is {r.costPerBorrowed} Ft back for every 1 Ft you receive.</p>
                 {r.overpayVsCap > 0 && (
@@ -95,9 +95,9 @@ export default function Calculator({ initial, country, fromContract }) {
               </section>
 
               <section className="thm-bar card">
-                <div className="bar-row"><span>Legal cap</span><div className="bar"><div className="fill cap" style={{ width: `${Math.min(100, (r.capPct / Math.max(r.realThmPct || 0, r.capPct)) * 100)}%` }} /></div><b>{r.capPct}%</b></div>
-                {res.inputs.statedThm && <div className="bar-row"><span>In the contract</span><div className="bar"><div className="fill stated" style={{ width: `${Math.min(100, (res.inputs.statedThm / Math.max(r.realThmPct || 0, r.capPct)) * 100)}%` }} /></div><b>{res.inputs.statedThm}%</b></div>}
-                <div className="bar-row"><span>Real, with all fees</span><div className="bar"><div className="fill real" style={{ width: `${Math.min(100, ((r.realThmPct || 0) / Math.max(r.realThmPct || 0, r.capPct)) * 100)}%` }} /></div><b>{r.realThmPct}%</b></div>
+                <div className="bar-row"><span>Legal cap</span><div className="bar-track"><div className="fill cap" style={{ width: `${Math.min(100, (r.capPct / Math.max(r.realThmPct || 0, r.capPct)) * 100)}%` }} /></div><b>{r.capPct}%</b></div>
+                {res.inputs.statedThm && <div className="bar-row"><span>In the contract</span><div className="bar-track"><div className="fill stated" style={{ width: `${Math.min(100, (res.inputs.statedThm / Math.max(r.realThmPct || 0, r.capPct)) * 100)}%` }} /></div><b>{res.inputs.statedThm}%</b></div>}
+                <div className="bar-row"><span>Real, with all fees</span><div className="bar-track"><div className="fill real" style={{ width: `${Math.min(100, ((r.realThmPct || 0) / Math.max(r.realThmPct || 0, r.capPct)) * 100)}%` }} /></div><b>{r.realThmPct}%</b></div>
                 <p className="small muted">Cap = central bank base rate {res.baseRate.value}% ({res.baseRate.source}) + 24 points.</p>
               </section>
 
