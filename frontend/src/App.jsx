@@ -54,7 +54,7 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <button className="brand" onClick={() => { setView('home'); window.scrollTo(0, 0) }}>
-          <span className="logo">§</span> ContractGuard
+          <span className="logo">§</span> Unscrewer
         </button>
         <span className="tagline">Understand your contract, no lawyer needed · Pilot: {jurisdiction ? `${jurisdiction.flag} ${jurisdiction.name}` : 'Hungary'}</span>
         <nav>

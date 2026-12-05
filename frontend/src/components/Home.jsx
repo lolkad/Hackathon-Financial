@@ -33,7 +33,7 @@ const CLAUSES = [
 
 const FAQ = [
   ['Which contracts does it cover?', 'Consumer loans and credit agreements. Hungary is the pilot, so the analysis follows Hungarian law.'],
-  ['Is this legal advice?', 'No. ContractGuard gives general information and highlights what to look at. It never says a contract is safe.'],
+  ['Is this legal advice?', 'No. Unscrewer gives general information and highlights what to look at. It never says a contract is safe.'],
   ['Where do the legal quotes come from?', 'The AI looks up the Hungarian statutes, and each quote shown is checked word for word against the source.'],
   ['What happens to my documents and data?', 'Personal data is replaced with aliases before it reaches the AI, and your dispute cases are stored only in your browser.'],
   ['Can I use it today?', 'A prototype is running for our team, with no login yet. Public access is not open.'],
@@ -41,7 +41,7 @@ const FAQ = [
 ]
 
 function Logo() {
-  return <><i className="h-logo-mark" aria-hidden="true" />ContractGuard</>
+  return <><i className="h-logo-mark" aria-hidden="true" />Unscrewer</>
 }
 
 function Explorer() {
@@ -98,7 +98,7 @@ export default function Home({ onAnalyze, onCalc, onCases, openCount = 0 }) {
           <div className="h-hero-copy">
             <span className="h-pill"><b />For consumer loans in Hungary</span>
             <h1>Check your loan against the law, <span className="h-mk">in plain English.</span></h1>
-            <p className="h-lead">Upload your loan contract. ContractGuard highlights the risky clauses, backs each one with a word-for-word quote from Hungarian law, and recalculates what the loan really costs.</p>
+            <p className="h-lead">Upload your loan contract. Unscrewer highlights the risky clauses, backs each one with a word-for-word quote from Hungarian law, and recalculates what the loan really costs.</p>
             <div className="h-cta-row">
               <button className="h-btn" onClick={onAnalyze}>Check my contract</button>
               <button className="h-btn ghost" onClick={onCalc}>Loan cost check</button>
@@ -132,7 +132,7 @@ export default function Home({ onAnalyze, onCalc, onCases, openCount = 0 }) {
           <div className="h-steps">
             <div className="h-step"><h3>Upload your loan contract</h3><p>Drop in the contract for your consumer loan or credit agreement. Your name and details are swapped for aliases before anything reaches the AI.</p><div className="h-formats"><span>PDF</span><span>Text</span></div></div>
             <div className="h-step"><h3>See what is risky</h3><p>The AI flags risky clauses in plain English. Each flag is highlighted in your contract and backed by a verified quote from Hungarian law. The real THM is recalculated from your numbers.</p></div>
-            <div className="h-step"><h3>Act on it</h3><p>If something looks wrong, open a dispute case. ContractGuard guides you from complaint letter to the bank's reply, and on to the PBT or the MNB if needed.</p></div>
+            <div className="h-step"><h3>Act on it</h3><p>If something looks wrong, open a dispute case. Unscrewer guides you from complaint letter to the bank's reply, and on to the PBT or the MNB if needed.</p></div>
           </div>
         </div>
       </section>
@@ -152,7 +152,7 @@ export default function Home({ onAnalyze, onCalc, onCases, openCount = 0 }) {
           <div className="h-head" style={{ margin: 0 }}>
             <span className="h-eyebrow">Loan cost check</span>
             <h2>The real cost, recalculated from the contract's own numbers.</h2>
-            <p className="h-lead">Banks quote one rate. ContractGuard works out the real annual percentage rate (THM) from the amounts, fees and payments in your contract, and compares it with the legal cap.</p>
+            <p className="h-lead">Banks quote one rate. Unscrewer works out the real annual percentage rate (THM) from the amounts, fees and payments in your contract, and compares it with the legal cap.</p>
             <div className="h-cta-row"><button className="h-btn" onClick={onCalc}>Open the loan cost check</button></div>
             <p className="h-fine">Figures shown are from our demo loan, not a real customer.</p>
           </div>
@@ -172,7 +172,7 @@ export default function Home({ onAnalyze, onCalc, onCases, openCount = 0 }) {
           <div className="h-head"><span className="h-eyebrow">Dispute case</span><h2>When something is wrong, you do not have to figure out the next move alone.</h2></div>
           <ol className="h-flow">
             <li><h3>Complaint letter</h3><p>Start your case with a complaint to the bank.</p></li>
-            <li><h3>Bank's reply</h3><p>Add the reply. ContractGuard compares both sides' arguments.</p></li>
+            <li><h3>Bank's reply</h3><p>Add the reply. Unscrewer compares both sides' arguments.</p></li>
             <li><h3>PBT or MNB</h3><p>Escalate to the Financial Arbitration Board (PBT) or the MNB.</p></li>
             <li><h3>Next step</h3><p>Get a recommended next step based on where your case stands.</p></li>
           </ol>
@@ -189,14 +189,14 @@ export default function Home({ onAnalyze, onCalc, onCases, openCount = 0 }) {
             <div className="h-rules">
               <div className="h-rule"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg></i><div><h3>Aliases before AI</h3><p>Personal data is swapped for aliases before anything reaches the AI.</p></div></div>
               <div className="h-rule"><i><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></i><div><h3>Stored in your browser</h3><p>Your dispute cases are stored only in your browser.</p></div></div>
-              <div className="h-rule"><i><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3z" /></svg></i><div><h3>Not legal advice</h3><p>ContractGuard explains and flags. For high stakes, get free legal help. It can miss things, so read the whole contract too.</p></div></div>
+              <div className="h-rule"><i><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3z" /></svg></i><div><h3>Not legal advice</h3><p>Unscrewer explains and flags. For high stakes, get free legal help. It can miss things, so read the whole contract too.</p></div></div>
             </div>
           </div>
           <div className="h-never">
             <span className="h-eyebrow on-ink">One promise</span>
             <p className="q"><s>“This loan is fine.”</s></p>
             <p className="q">“Here is what to look at.”</p>
-            <p>ContractGuard never says a contract is safe or tells you whether to sign. It shows what stands out and why, and the decision stays with you.</p>
+            <p>Unscrewer never says a contract is safe or tells you whether to sign. It shows what stands out and why, and the decision stays with you.</p>
           </div>
         </div>
       </section>
@@ -235,7 +235,7 @@ export default function Home({ onAnalyze, onCalc, onCases, openCount = 0 }) {
       <footer className="h-footer">
         <div className="h-wrap">
           <a className="h-logo" href="#top"><Logo /></a>
-          <p>ContractGuard gives general information, not legal advice. Hackathon project, piloting in Hungary.</p>
+          <p>Unscrewer gives general information, not legal advice. Hackathon project, piloting in Hungary.</p>
         </div>
       </footer>
     </div>
