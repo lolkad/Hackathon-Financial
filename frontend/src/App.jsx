@@ -7,10 +7,11 @@ import Results from './components/Results.jsx'
 import CasesList from './components/CasesList.jsx'
 import CaseView from './components/CaseView.jsx'
 import Calculator, { termsToForm } from './components/Calculator.jsx'
+import Home from './components/Home.jsx'
 
 export default function App() {
-  // view: upload | loading | results | cases | case | calculator
-  const [view, setView] = useState('upload')
+  // view: home | upload | loading | results | cases | case | calculator
+  const [view, setView] = useState('home')
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [caseId, setCaseId] = useState(null)
@@ -37,10 +38,22 @@ export default function App() {
 
   const openCount = cases.filter((c) => c.stage !== 'closed').length
 
+  if (view === 'home') {
+    const go = (fn) => () => { fn(); window.scrollTo(0, 0) }
+    return (
+      <Home
+        openCount={openCount}
+        onAnalyze={go(() => setView('upload'))}
+        onCalc={() => openCalc(null)}
+        onCases={go(() => setView('cases'))}
+      />
+    )
+  }
+
   return (
     <div className="app">
       <header className="topbar">
-        <button className="brand" onClick={() => setView(data ? 'results' : 'upload')}>
+        <button className="brand" onClick={() => { setView('home'); window.scrollTo(0, 0) }}>
           <span className="logo">§</span> ContractGuard
         </button>
         <span className="tagline">Understand your contract, no lawyer needed · Pilot: {jurisdiction ? `${jurisdiction.flag} ${jurisdiction.name}` : 'Hungary'}</span>
