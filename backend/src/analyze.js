@@ -43,7 +43,7 @@ export function attachLegalBasis(analysis, sources, corpusKind) {
 
 export async function analyzeContract(text, { extraNames = [], country } = {}) {
   if (!text || text.trim().length < 50) {
-    throw new AnalysisError("Could not read any text from the document (it may be a scanned image).", 422);
+    throw new AnalysisError("Could not read enough text from the document. If it is a photo, try a sharper, well-lit picture.", 422);
   }
   if (text.length > MAX_CHARS) throw new AnalysisError("The document is too long for this prototype.", 413);
   const j = getJurisdiction(country);
