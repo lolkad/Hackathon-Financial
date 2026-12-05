@@ -36,6 +36,27 @@ function lawSection(code, id) {
   return c ? { ref: c.ref, text: c.text, url: c.url, kind: c.kind || "seed" } : null;
 }
 
+const norm = (t) => t.replace(/\s+/g, " ").trim().toLowerCase();
+// True if the quote is word for word in the corpus section (legal numbers must name a source that says so).
+function quoteIn(code, sectionId, quote) {
+  if (!quote) return false;
+  return loadCorpus(code).chunks.some((c) => (c.id === sectionId || c.id.startsWith(`${sectionId}-p`)) && norm(c.text).includes(norm(quote)));
+}
+
+// Base rate for the THM cap on a given day: the rate valid on the first day of the month before
+// that day's calendar half-year applies to the whole half-year (Fhtv. 17/A. § (4) in Hungary).
+export function capBaseRate(L, date = new Date()) {
+  const d = new Date(date);
+  const y = d.getUTCFullYear();
+  const firstHalf = d.getUTCMonth() < 6;
+  const refDay = firstHalf ? `${y - 1}-12-01` : `${y}-06-01`;
+  const period = firstHalf ? `${y}-01-01 to ${y}-06-30` : `${y}-07-01 to ${y}-12-31`;
+  const history = L.baseRateHistory || [];
+  const entry = history.filter((r) => r.effectiveFrom <= refDay).sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom))[0];
+  // Days before the first entry are unknown: the history only goes back as far as someone checked it.
+  return entry ? { ...entry, refDay, period } : { value: null, refDay, period };
+}
+
 export function calculateLoan(input = {}, country) {
   const j = getJurisdiction(country);
   const L = j.lending;
@@ -61,7 +82,19 @@ export function calculateLoan(input = {}, country) {
   const totalCost = totalPaid - (netReceived + upfrontPaidSeparately);
   const hiddenFees = extraMonthly * months;
 
-  const capPct = L.baseRate.value + L.thmCap.spreadPoints;
+  // Which half-year's cap applies: the contract date if given (the cap binds when the loan is granted), else today.
+  const capDate = input.contractDate && !Number.isNaN(Date.parse(input.contractDate)) ? input.contractDate : new Date().toISOString().slice(0, 10);
+  const base = capBaseRate(L, capDate);
+  if (base.value === null) {
+    throw Object.assign(new Error(`The app has no central bank base rate for ${base.period} (rate valid on ${base.refDay}). The THM cap cannot be checked for this date yet.`), { status: 422 });
+  }
+  const capPct = round(base.value + L.thmCap.spreadPoints, 2);
+  const capBasis = {
+    date: capDate, assumed: !input.contractDate, period: base.period, baseRate: base.value, baseRateDay: base.refDay,
+    source: base.source, url: base.url, rule: L.baseRateRule?.ref,
+    ruleVerified: !!L.baseRateRule && quoteIn(j.code, L.baseRateRule.sectionId, L.baseRateRule.quote),
+    text: `Cap for ${base.period}: base rate ${base.value}% (valid on ${base.refDay}) + ${L.thmCap.spreadPoints} points = ${round(base.value + L.thmCap.spreadPoints, 2)}%.${input.contractDate ? "" : " Counted for today; enter the contract date for the cap that applied when the loan was granted."}`,
+  };
   const statedThm = num(input.statedThm) || null;
   const overCap = realThm !== null && realThm * 100 > capPct;
 
@@ -82,9 +115,9 @@ export function calculateLoan(input = {}, country) {
       status: realThm === null ? "unknown" : overCap ? "fail" : "pass",
       detail: realThm === null
         ? "Could not compute the THM from these numbers."
-        : `Real THM ${round(realThm * 100, 1)}% vs. cap ${capPct}% (base rate ${L.baseRate.value}% + ${L.thmCap.spreadPoints} points).`,
-      law: { ref: L.thmCap.ref, note: L.thmCap.note, section: lawSection(j.code, L.thmCap.sectionId) },
-      extra: { source: L.baseRate.source, url: L.baseRate.url },
+        : `Real THM ${round(realThm * 100, 1)}% vs. cap ${capPct}% (base rate ${base.value}% valid on ${base.refDay} + ${L.thmCap.spreadPoints} points).`,
+      law: { ref: L.thmCap.ref, note: L.thmCap.note, section: lawSection(j.code, L.thmCap.sectionId), verified: quoteIn(j.code, L.thmCap.sectionId, L.thmCap.quote) },
+      extra: { source: base.source, url: base.url, rule: L.baseRateRule?.ref },
     },
   ];
   if (statedThm !== null && realThm !== null) {
@@ -105,23 +138,36 @@ export function calculateLoan(input = {}, country) {
       title: "Late-payment interest vs. the legal cap",
       status: late > lateCap + 0.01 ? "fail" : "pass",
       detail: `Contract: ${late}% a year. Cap: ${round(lateCap, 2)}% (${L.lateInterest.multiplier} × ${nominal}% + ${L.lateInterest.plusPoints} points, at most ${capPct}%).`,
-      law: { ref: L.lateInterest.ref, note: L.lateInterest.note, section: lawSection(j.code, L.lateInterest.sectionId) },
+      law: { ref: L.lateInterest.ref, note: L.lateInterest.note, section: lawSection(j.code, L.lateInterest.sectionId), verified: quoteIn(j.code, L.lateInterest.sectionId, L.lateInterest.quote) },
     });
   }
   if (prepay !== null) {
+    const P = L.prepayment;
+    const rateType = ["fixed", "variable"].includes(input.rateType) ? input.rateType : "unknown";
+    const example = (P.freeUpTo || 0) * 2 || 1000000; // above the fee-free amount, so the cap matters
+    const fmt = (n) => Math.round(n).toLocaleString("en");
+    const free = P.freeUpTo ? ` Nothing may be charged for prepayments up to ${fmt(P.freeUpTo)} ${L.currency} once in 12 months.` : "";
+    // With a variable rate the law gives the lender no prepayment cost at all (it applies only to fixed-rate periods).
+    const variable = rateType === "variable";
     checks.push({
       id: "prepayment",
       title: "Prepayment fee vs. the legal cap",
-      status: prepay > L.prepayment.maxPct + 1e-9 ? "fail" : "pass",
-      detail: `Contract: ${prepay}% of the prepaid amount. Cap: ${L.prepayment.maxPct}% (${L.prepayment.maxPctLastYear}% in the last year). On a 500,000 ${L.currency} prepayment that is ${Math.round(5000 * prepay).toLocaleString("en")} instead of at most ${Math.round(5000 * L.prepayment.maxPct).toLocaleString("en")}.`,
-      law: { ref: L.prepayment.ref, note: L.prepayment.note, section: lawSection(j.code, L.prepayment.sectionId) },
+      status: variable ? "fail" : prepay > P.maxPct + 1e-9 ? "fail" : "pass",
+      detail: variable
+        ? `Contract: ${prepay}% of the prepaid amount, but the interest rate is variable. The law lets the lender charge prepayment costs only for periods when the rate is fixed, so this fee appears not to be allowed. Ask the lender to explain.${free}`
+        : `Contract: ${prepay}% of the prepaid amount. Cap: ${P.maxPct}% (${P.maxPctLastYear}% if at most a year is left)${rateType === "unknown" ? ", and only while the rate is fixed" : ""}. On a ${fmt(example)} ${L.currency} prepayment that is ${fmt(example * prepay / 100)} instead of at most ${fmt(example * P.maxPct / 100)}.${free}`,
+      law: {
+        ref: P.ref, note: P.note, section: lawSection(j.code, P.sectionId),
+        verified: [P.quote, P.onlyFixedQuote, P.freeQuote].filter(Boolean).every((q) => quoteIn(j.code, P.sectionId, q)),
+      },
     });
   }
 
   return {
     country: j.code,
     currency: L.currency,
-    inputs: { principal, termMonths: months, monthlyPayment: round(monthly, 0), upfrontFees: upfront, monthlyExtraFees: extraMonthly, nominalRate: nominal || null, statedThm, lateInterestRate: late, prepaymentFeePct: prepay },
+    capBasis,
+    inputs: { contractDate: input.contractDate || null, rateType: input.rateType || null, principal, termMonths: months, monthlyPayment: round(monthly, 0), upfrontFees: upfront, monthlyExtraFees: extraMonthly, nominalRate: nominal || null, statedThm, lateInterestRate: late, prepaymentFeePct: prepay },
     results: {
       netReceived: round(netReceived, 0),
       monthlyOutgoing: round(monthly + extraMonthly, 0),
@@ -136,6 +182,7 @@ export function calculateLoan(input = {}, country) {
       overpayVsCap: round(overpayVsCap, 0),
     },
     checks,
-    baseRate: L.baseRate,
+    // The base rate the cap was computed with (not necessarily the latest decision).
+    baseRate: { value: base.value, source: base.source, url: base.url, asOf: base.refDay, period: base.period },
   };
 }

@@ -80,6 +80,7 @@ function loanFacts(t, code) {
       principal: t.principal, termMonths: t.term_months, monthlyPayment: t.monthly_payment, nominalRate: t.nominal_rate_pct,
       upfrontFees: t.upfront_fees, monthlyFees: t.monthly_fees, monthlyInsurance: t.monthly_insurance,
       statedThm: t.stated_thm_pct, lateInterestRate: t.late_interest_pct, prepaymentFeePct: t.prepayment_fee_pct,
+      rateType: t.rate_type, contractDate: t.contract_date || undefined,
     }, code);
     const L = getJurisdiction(code).lending;
     const law = { thm_cap: L.thmCap, stated_thm: L.thmCap, late_interest: L.lateInterest, prepayment: L.prepayment };

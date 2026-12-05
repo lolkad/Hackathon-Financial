@@ -158,7 +158,9 @@
     "nominal_rate_pct": 29.9,
     "stated_thm_pct": 39.9,
     "late_interest_pct": 60,
-    "prepayment_fee_pct": 5
+    "prepayment_fee_pct": 5,
+    "rate_type": "variable",
+    "contract_date": "2026-11-20"
   },
   "questions_before_signing": [
     "What is the real THM if every fee and the insurance are included?",

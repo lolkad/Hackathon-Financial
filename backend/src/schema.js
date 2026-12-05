@@ -46,6 +46,8 @@ export const analysisSchema = obj({
     stated_thm_pct: { type: "number" },
     late_interest_pct: { type: "number" },
     prepayment_fee_pct: { type: "number" },
+    rate_type: { type: "string", enum: ["fixed", "variable", "unknown"] },
+    contract_date: str,
   }),
   questions_before_signing: { type: "array", items: str },
   where_to_get_help: { type: "array", items: obj({ name: str, url: str }) },
