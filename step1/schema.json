@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ContractAnalysis",
+  "type": "object",
+  "required": ["contract_type", "summary", "key_numbers", "risks", "questions_before_signing", "overall_risk", "disclaimer"],
+  "properties": {
+    "contract_type": { "type": "string", "description": "pl. személyi kölcsön, bérleti szerződés" },
+    "summary": { "type": "string", "description": "3-5 mondat, egyszerű magyar nyelven" },
+    "overall_risk": { "enum": ["alacsony", "közepes", "magas"] },
+    "key_numbers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "value"],
+        "properties": {
+          "label": { "type": "string" },
+          "value": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "severity", "title", "clause_ref", "quote", "explanation", "what_to_do"],
+        "properties": {
+          "id": { "type": "string" },
+          "severity": { "enum": ["magas", "közepes", "alacsony"] },
+          "category": { "enum": ["költség", "kamat", "felmondás", "elállás", "előtörlesztés", "biztosíték", "tisztességtelen feltétel", "egyéb"] },
+          "title": { "type": "string" },
+          "clause_ref": { "type": "string", "description": "pl. 5.1. pont" },
+          "quote": { "type": "string", "description": "Szó szerinti idézet a szerződésből, a frontend ezt emeli ki" },
+          "explanation": { "type": "string", "description": "Miért gond, egyszerűen" },
+          "legal_hint": { "type": "string", "description": "Kapcsolódó jogszabály, ha biztos benne a modell; különben üres" },
+          "what_to_do": { "type": "string" }
+        }
+      }
+    },
+    "questions_before_signing": { "type": "array", "items": { "type": "string" } },
+    "where_to_get_help": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "name": { "type": "string" }, "url": { "type": "string" } }
+      }
+    },
+    "disclaimer": { "type": "string" }
+  }
+}

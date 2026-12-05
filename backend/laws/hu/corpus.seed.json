@@ -1,0 +1,128 @@
+{
+ "country": "hu",
+ "kind": "seed",
+ "source": "Hand-written placeholder for development. NOT the official text: run `npm run ingest -- hu` on a machine with internet access to download the official statutes from njt.jog.gov.hu.",
+ "builtAt": "2026-12-04",
+ "chunks": [
+  {
+   "id": "fhtv-17/A",
+   "law": "fhtv",
+   "lawTitle": "Fhtv. – 2009. évi CLXII. törvény a fogyasztónak nyújtott hitelről",
+   "ref": "Fhtv. 17/A. §",
+   "section": "17/A",
+   "url": "https://njt.jog.gov.hu/jogszabaly/2009-162-00-00",
+   "text": "17/A. § (1) A hitelező nem nyújthat olyan hitelt, amelynek teljes hiteldíj mutatója meghaladja a jegybanki alapkamat 24 százalékponttal növelt mértékét. (2) Hitelkártya, fizetési számlához kapcsolódó hitel és bizonyos áruhitelek esetén a teljes hiteldíj mutató nem haladhatja meg a jegybanki alapkamat 39 százalékponttal növelt mértékét.",
+   "kind": "seed"
+  },
+  {
+   "id": "fhtv-17/B",
+   "law": "fhtv",
+   "lawTitle": "Fhtv. – 2009. évi CLXII. törvény a fogyasztónak nyújtott hitelről",
+   "ref": "Fhtv. 17/B. §",
+   "section": "17/B",
+   "url": "https://njt.jog.gov.hu/jogszabaly/2009-162-00-00",
+   "text": "17/B. § (1) A hitelező a szerződést egyoldalúan kizárólag a kamat, a kamatfelár, a díj és a költség tekintetében módosíthatja, a fogyasztó számára kedvezőtlenül pedig csak akkor, ha ezt jogszabály lehetővé teszi és a felek ezt a szerződésben kifejezetten kikötötték.",
+   "kind": "seed"
+  },
+  {
+   "id": "fhtv-17/E",
+   "law": "fhtv",
+   "lawTitle": "Fhtv. – 2009. évi CLXII. törvény a fogyasztónak nyújtott hitelről",
+   "ref": "Fhtv. 17/E. §",
+   "section": "17/E",
+   "url": "https://njt.jog.gov.hu/jogszabaly/2009-162-00-00",
+   "text": "17/E. § (2) A hitelező előtörlesztés esetén kizárólag e törvényben meghatározott díjat számíthat fel a fogyasztó általi előtörlesztéshez közvetlenül kapcsolódó költségei fejében. A díjak évente legfeljebb egyszer, április 1-jei hatállyal, legfeljebb az előző évi fogyasztói árindex mértékével emelhetők.",
+   "kind": "seed"
+  },
+  {
+   "id": "fhtv-17/F",
+   "law": "fhtv",
+   "lawTitle": "Fhtv. – 2009. évi CLXII. törvény a fogyasztónak nyújtott hitelről",
+   "ref": "Fhtv. 17/F. §",
+   "section": "17/F",
+   "url": "https://njt.jog.gov.hu/jogszabaly/2009-162-00-00",
+   "text": "17/F. § A késedelmi kamat mértéke nem haladhatja meg a szerződés szerinti ügyleti kamat másfélszeresének három százalékponttal növelt mértékét, és nem lehet magasabb, mint a hitelszerződésekre a 17/A. §-ban meghatározott teljes hiteldíj mutató maximális mértéke.",
+   "kind": "seed"
+  },
+  {
+   "id": "fhtv-18",
+   "law": "fhtv",
+   "lawTitle": "Fhtv. – 2009. évi CLXII. törvény a fogyasztónak nyújtott hitelről",
+   "ref": "Fhtv. 18. §",
+   "section": "18",
+   "url": "https://njt.jog.gov.hu/jogszabaly/2009-162-00-00",
+   "text": "18. § (1) A kamat fogyasztó számára kedvezőtlen módosítását a hitelező a módosítás hatálybalépését legalább kilencven nappal megelőzően köteles a fogyasztóval közölni. (2) A díj és a költség fogyasztó számára kedvezőtlen módosítását legalább harminc nappal a hatálybalépést megelőzően kell közölni.",
+   "kind": "seed"
+  },
+  {
+   "id": "fhtv-21",
+   "law": "fhtv",
+   "lawTitle": "Fhtv. – 2009. évi CLXII. törvény a fogyasztónak nyújtott hitelről",
+   "ref": "Fhtv. 21. §",
+   "section": "21",
+   "url": "https://njt.jog.gov.hu/jogszabaly/2009-162-00-00",
+   "text": "21. § (1) A fogyasztó a Szerződéstől a szerződéskötés napjától számított tizennégy napon belül indokolás nélkül elállhat, ha a hitel folyósítására még nem került sor. Ha a hitelt már folyósították, a fogyasztó ugyanezen határidőn belül a szerződést díjmentesen felmondhatja.",
+   "kind": "seed"
+  },
+  {
+   "id": "fhtv-24",
+   "law": "fhtv",
+   "lawTitle": "Fhtv. – 2009. évi CLXII. törvény a fogyasztónak nyújtott hitelről",
+   "ref": "Fhtv. 24. §",
+   "section": "24",
+   "url": "https://njt.jog.gov.hu/jogszabaly/2009-162-00-00",
+   "text": "24. § (1) A fogyasztó jogosult a tartozását részben vagy egészben előtörleszteni. (2) Előtörlesztés esetén a hitelező az előtörlesztéssel közvetlenül összefüggő költségeinek megtérítését igényelheti, amely nem haladhatja meg az előtörlesztett összeg egy százalékát, ha az előtörlesztés és a szerződés megszűnése között egy évnél hosszabb idő van hátra, illetve az előtörlesztett összeg fél százalékát, ha ez az időszak egy évnél rövidebb.",
+   "kind": "seed"
+  },
+  {
+   "id": "hpt-288",
+   "law": "hpt",
+   "lawTitle": "Hpt. – 2013. évi CCXXXVII. törvény a hitelintézetekről és a pénzügyi vállalkozásokról",
+   "ref": "Hpt. 288. §",
+   "section": "288",
+   "url": "https://njt.jog.gov.hu/jogszabaly/2013-237-00-00",
+   "text": "288. § A pénzügyi intézmény az írásbeli panaszt kivizsgálja, és a panasszal kapcsolatos álláspontját és intézkedéseit indokolással ellátva a panasz közlését követő harminc napon belül megküldi az ügyfél részére.",
+   "kind": "seed"
+  },
+  {
+   "id": "ptk-6:78",
+   "law": "ptk",
+   "lawTitle": "Ptk. – 2013. évi V. törvény a Polgári Törvénykönyvről",
+   "ref": "Ptk. 6:78. §",
+   "section": "6:78",
+   "url": "https://njt.jog.gov.hu/jogszabaly/2013-5-00-00",
+   "text": "6:78. § (1) Az általános szerződési feltétel akkor válik a szerződés részévé, ha alkalmazója lehetővé tette, hogy a másik fél annak tartalmát a szerződés megkötését megelőzően megismerje, és ha azt a másik fél elfogadta.",
+   "kind": "seed"
+  },
+  {
+   "id": "ptk-6:102",
+   "law": "ptk",
+   "lawTitle": "Ptk. – 2013. évi V. törvény a Polgári Törvénykönyvről",
+   "ref": "Ptk. 6:102. §",
+   "section": "6:102",
+   "url": "https://njt.jog.gov.hu/jogszabaly/2013-5-00-00",
+   "text": "6:102. § (1) Tisztességtelen az általános szerződési feltételként a szerződésbe beépülő az a kikötés, amely a szerződésből eredő jogokat és kötelezettségeket a jóhiszeműség és tisztesség követelményének megsértésével egyoldalúan és indokolatlanul a kikötés alkalmazójával szerződő fél hátrányára állapítja meg.",
+   "kind": "seed"
+  },
+  {
+   "id": "ptk-6:103",
+   "law": "ptk",
+   "lawTitle": "Ptk. – 2013. évi V. törvény a Polgári Törvénykönyvről",
+   "ref": "Ptk. 6:103. §",
+   "section": "6:103",
+   "url": "https://njt.jog.gov.hu/jogszabaly/2013-5-00-00",
+   "text": "6:103. § (1) Ha az általános szerződési feltételként vagy fogyasztói szerződésben tisztességtelen kikötést alkalmaznak, a sérelmet szenvedett fél megtámadhatja azt. Fogyasztói szerződésben a tisztességtelen kikötés semmis.",
+   "kind": "seed"
+  },
+  {
+   "id": "ptk-6:104",
+   "law": "ptk",
+   "lawTitle": "Ptk. – 2013. évi V. törvény a Polgári Törvénykönyvről",
+   "ref": "Ptk. 6:104. §",
+   "section": "6:104",
+   "url": "https://njt.jog.gov.hu/jogszabaly/2013-5-00-00",
+   "text": "6:104. § (1) Fogyasztói szerződésben tisztességtelennek minősül különösen az a kikötés, amely a vállalkozás számára egyoldalúan lehetővé teszi a szerződés feltételeinek alapos ok nélküli módosítását, vagy amely a fogyasztó jogérvényesítési lehetőségeit indokolatlanul korlátozza, így különösen a bírósági illetékességet a fogyasztó hátrányára köti ki.",
+   "kind": "seed"
+  }
+ ]
+}

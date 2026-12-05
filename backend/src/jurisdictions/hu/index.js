@@ -1,0 +1,84 @@
+// Hungary: the pilot jurisdiction. Everything country-specific lives in this folder;
+// adding a country means adding a sibling folder with the same shape.
+
+export default {
+  code: "hu",
+  name: "Hungary",
+  flag: "🇭🇺",
+  contractLanguage: "Hungarian",
+  letterLanguage: "Hungarian",
+  status: "pilot",
+
+  // Statutes to index for retrieval (RAG). `njt` is the id on the official
+  // Nemzeti Jogszabálytár (njt.jog.gov.hu); scripts/ingest.js downloads them.
+  laws: [
+    { id: "fhtv", short: "Fhtv.", title: "2009. évi CLXII. törvény a fogyasztónak nyújtott hitelről", titleEn: "Act CLXII of 2009 on consumer credit", njt: "2009-162-00-00" },
+    { id: "ptk", short: "Ptk.", title: "2013. évi V. törvény a Polgári Törvénykönyvről", titleEn: "Act V of 2013, Civil Code", njt: "2013-5-00-00", keepSections: /^6:/ },
+    { id: "hpt", short: "Hpt.", title: "2013. évi CCXXXVII. törvény a hitelintézetekről és a pénzügyi vállalkozásokról", titleEn: "Act CCXXXVII of 2013 on credit institutions", njt: "2013-237-00-00", keepSections: /^(28[0-9]|29[0-9])(\/[A-Z])?$/ },
+    { id: "mnbtv", short: "MNB tv.", title: "2013. évi CXXXIX. törvény a Magyar Nemzeti Bankról", titleEn: "Act CXXXIX of 2013 on the MNB (incl. the Financial Arbitration Board)", njt: "2013-139-00-00" },
+  ],
+
+  // Fixed facts the app uses for deadlines. Each names the source to show the user.
+  deadlines: {
+    bankReplyDays: { value: 30, source: "Hpt. 288. §", note: "Written complaints must be answered with reasons within 30 days (payment services: 15 working days)." },
+    arbitrationDays: { value: 90, source: "MNB tv. (Pénzügyi Békéltető Testület)", note: "The Financial Arbitration Board closes its procedure within 90 days, extendable by 30." },
+  },
+
+  // Numbers for the loan cost calculator. Each names its legal source; the corpus section is shown to the user.
+  lending: {
+    currency: "HUF",
+    baseRate: { value: 5.5, asOf: "2026-11-17", source: "MNB Monetary Council decision of 17 November 2026", url: "https://www.mnb.hu/monetaris-politika/a-monetaris-tanacs/kozlemenyek/2026/kozlemeny-a-monetaris-tanacs-2026-november-17-i-uleserol" },
+    thmCap: { spreadPoints: 24, sectionId: "fhtv-17/A", ref: "Fhtv. 17/A. § (1)", note: "THM may not exceed the central bank base rate + 24 percentage points (higher cap for credit cards, overdrafts and some goods loans: + 39 points)." },
+    lateInterest: { multiplier: 1.5, plusPoints: 3, sectionId: "fhtv-17/F", ref: "Fhtv. 17/F. §", note: "Late-payment interest: at most 1.5 x the contract interest rate + 3 points, and never above the THM cap." },
+    prepayment: { maxPct: 1, maxPctLastYear: 0.5, sectionId: "fhtv-24", ref: "Fhtv. 24. §", note: "Prepayment fee: at most 1% of the prepaid amount, 0.5% if less than a year is left." },
+  },
+
+  helpLinks: [
+    { name: "MNB Financial Consumer Protection Centre", url: "https://www.mnb.hu/fogyasztovedelem" },
+    { name: "Financial Arbitration Board (Pénzügyi Békéltető Testület)", url: "https://www.mnb.hu/bekeltetes" },
+  ],
+
+  escalation: {
+    pbt: { name: "Financial Arbitration Board (Pénzügyi Békéltető Testület, PBT)", url: "https://www.mnb.hu/bekeltetes" },
+    mnb: { name: "MNB Financial Consumer Protection Centre", url: "https://www.mnb.hu/fogyasztovedelem" },
+  },
+
+  // Extra search terms per risk topic, in the law's language, to improve retrieval.
+  topicQueries: {
+    cost: "teljes hiteldíj mutató THM díj költség számítás",
+    interest: "ügyleti kamat egyoldalú módosítás kamatemelés hirdetmény",
+    termination: "felmondás azonnali hatály késedelem fizetési felszólítás",
+    withdrawal: "elállás tizennégy nap indokolás nélkül",
+    prepayment: "előtörlesztés díj költség",
+    collateral: "biztosíték munkabér levonás",
+    unfair_term: "általános szerződési feltétel tisztességtelen kikötés megismerés",
+    late_interest: "késedelmi kamat mértéke",
+    complaint: "panasz panaszkezelés válasz harminc nap",
+  },
+
+  // Personal-data patterns for this country (used before anything goes to the AI).
+  pii: {
+    nameLabels: [
+      "Adós", "Adóstárs", "Kölcsönfelvevő", "Hiteladós", "Fogyasztó", "Ügyfél", "Bérlő", "Bérbeadó",
+      "Munkavállaló", "Kezes", "Zálogkötelezett", "Megbízó", "Vevő", "Eladó", "Név", "Neve",
+    ],
+    companyHint: /\b(Zrt|Kft|Nyrt|Bt|Kkt|Rt|Bank|Pénzügyi|Takarék)\b/,
+    patterns: [
+      { type: "IBAN", re: /\bHU\d{2}(?:\s?\d{4}){6}\b/g },
+      { type: "BANK_ACCOUNT", re: /\b\d{8}-\d{8}(?:-\d{8})?\b/g },
+      { type: "EMAIL", re: /\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/g },
+      { type: "PHONE", re: /(?:\+36|\b06)[\s-]?\(?\d{1,2}\)?[\s-]?\d{3}[\s-]?\d{3,4}\b/g },
+      { type: "SOCIAL_SECURITY_NO", re: /\b\d{3}[\s-]\d{3}[\s-]\d{3}\b/g },
+      { type: "TAX_ID", re: /\b8\d{9}\b/g },
+      { type: "ID_CARD", re: /\b\d{6}[A-Z]{2}\b/g },
+      { type: "DATE_OF_BIRTH", re: /(?<=szület\w*[^\d\n]{0,30})\d{4}\.\s?\d{2}\.\s?\d{2}\.?/gi },
+      {
+        type: "ADDRESS",
+        re: /\b\d{4}\s+[A-ZÁÉÍÓÖŐÚÜŰ][a-záéíóöőúüű]+(?:-[A-ZÁÉÍÓÖŐÚÜŰ][a-záéíóöőúüű]+)?(?:\s*,)?\s+(?:[A-ZÁÉÍÓÖŐÚÜŰ][a-záéíóöőúüű]+(?:-[A-ZÁÉÍÓÖŐÚÜŰ][a-záéíóöőúüű]+)?\s+)*[a-záéíóöőúüűA-ZÁÉÍÓÖŐÚÜŰ]*\s*(?:utca|út|útja|tér|tere|körút|krt\.|köz|sor|sétány|fasor|lakótelep|dűlő|park)\s+\d+[\w/.\-]*(?:\s*\d+\.\s*em(?:elet)?\.?\s*\d+\.?)?/g,
+      },
+    ],
+  },
+
+  // Country-specific guidance added to the AI prompts.
+  promptNotes: `Hungarian specifics: "THM" is the total annual cost of credit (APR). "ÁSZF" are general terms and conditions. Consumers must first complain in writing to the institution; then the Financial Arbitration Board (Pénzügyi Békéltető Testület, PBT) handles contract disputes and the MNB handles breaches of law.`,
+};

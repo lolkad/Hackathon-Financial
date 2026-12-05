@@ -1,0 +1,113 @@
+{
+  "contract_type": "Személyi kölcsönszerződés",
+  "summary": "1 500 000 Ft-os, 48 hónapos személyi kölcsön, változó kamattal. A teljes visszafizetendő összeg 2 731 200 Ft, de ebben nincs benne a havi szerződéskezelési díj és a kötelező biztosítás, így a valódi költség ennél több. A szerződés több ponton nagyon a hitelezőnek kedvez: a kamatot bármikor megemelhetik, 3 nap késésért felmondhatják, és az előtörlesztés drága.",
+  "overall_risk": "magas",
+  "key_numbers": [
+    { "label": "Kölcsönösszeg", "value": "1 500 000 Ft", "note": "75 000 Ft folyósítási díjat levonnak, kézhez 1 425 000 Ft jut" },
+    { "label": "THM", "value": "39,9 %", "note": "Nagyon magas, és nem tartalmaz minden díjat" },
+    { "label": "Havi törlesztő", "value": "56 900 Ft", "note": "+ 2 490 Ft díj + 3 900 Ft biztosítás = 63 290 Ft valójában" },
+    { "label": "Teljes visszafizetés", "value": "2 731 200 Ft", "note": "A díjakkal együtt kb. 3 038 000 Ft" }
+  ],
+  "risks": [
+    {
+      "id": "r1",
+      "severity": "magas",
+      "category": "kamat",
+      "title": "A kamatot bármikor, indoklás nélkül megemelhetik",
+      "clause_ref": "4.1. pont",
+      "quote": "bármikor, egyoldalúan, indoklás nélkül",
+      "explanation": "Így a havi törlesztőd bármikor nőhet, és csak a honlapon szólnak róla. Fogyasztói hitelnél a kamatemelés szigorú feltételekhez kötött, ez a megfogalmazás tisztességtelen lehet.",
+      "legal_hint": "",
+      "what_to_do": "Kérdezd meg, milyen esetben és mennyivel emelhetnek, és kérd, hogy ezt írják bele a szerződésbe."
+    },
+    {
+      "id": "r2",
+      "severity": "magas",
+      "category": "költség",
+      "title": "Rejtett havi díjak, amik nincsenek a THM-ben",
+      "clause_ref": "3.1. és 3.2. pont",
+      "quote": "amely a THM számításánál nem került figyelembevételre",
+      "explanation": "A havi 2 490 Ft díj és a kötelező 3 900 Ft-os biztosítás 48 hónap alatt kb. 307 000 Ft többletköltség. A THM-nek elvileg minden kötelező költséget tartalmaznia kell, így a valódi költség magasabb, mint ami a papíron áll.",
+      "legal_hint": "",
+      "what_to_do": "Kérd ki írásban a valódi THM-et az összes díjjal együtt, és hasonlítsd össze más ajánlatokkal."
+    },
+    {
+      "id": "r3",
+      "severity": "magas",
+      "category": "felmondás",
+      "title": "Már 3 nap késésért felmondhatják az egész hitelt",
+      "clause_ref": "6.2. pont",
+      "quote": "3 napot meghaladó",
+      "explanation": "Egy kis csúszás után a teljes tartozást egyszerre követelhetik. Ez a szokásosnál jóval szigorúbb, és nagy anyagi bajba sodorhat.",
+      "legal_hint": "",
+      "what_to_do": "Ne írd alá így. Kérdezd meg, lehet-e hosszabb (pl. 90 napos) késedelmi határidő és előzetes felszólítás."
+    },
+    {
+      "id": "r4",
+      "severity": "magas",
+      "category": "előtörlesztés",
+      "title": "Túl magas előtörlesztési díj (5 %)",
+      "clause_ref": "5.1. pont",
+      "quote": "5 %-ának megfelelő",
+      "explanation": "Ha korábban vissza akarod fizetni, 5 % büntetést kérnek. Fogyasztói hitelnél ez a törvény szerint legfeljebb 1 % (vagy 0,5 %) lehet.",
+      "legal_hint": "Fhtv. – előtörlesztési díj korlátja",
+      "what_to_do": "Jelezd a hitelezőnek, hogy ez a díj a törvényi maximum felett van."
+    },
+    {
+      "id": "r5",
+      "severity": "közepes",
+      "category": "elállás",
+      "title": "Csak 3 nap az elállásra",
+      "clause_ref": "7.1. pont",
+      "quote": "3 napon belül",
+      "explanation": "Fogyasztói hitelnél 14 napod van indoklás nélkül elállni. A szerződés ennél kevesebbet ír, ami nem rövidítheti meg a törvényes jogodat.",
+      "legal_hint": "Fhtv. – 14 napos elállási jog",
+      "what_to_do": "Tudd, hogy 14 napig elállhatsz. Ha meggondolod magad, írásban jelezd."
+    },
+    {
+      "id": "r6",
+      "severity": "közepes",
+      "category": "biztosíték",
+      "title": "Közvetlen levonás a fizetésedből, értesítés nélkül",
+      "clause_ref": "8.1. pont",
+      "quote": "előzetes értesítés nélkül levonást kezdeményezzen",
+      "explanation": "A hitelező a munkáltatódnál közvetlenül levonathat a béredből, anélkül, hogy előtte szólna.",
+      "legal_hint": "",
+      "what_to_do": "Kérdezd meg, ki lehet-e venni ezt a pontot, vagy legalább kérj előzetes értesítést."
+    },
+    {
+      "id": "r7",
+      "severity": "közepes",
+      "category": "költség",
+      "title": "Nagyon magas késedelmi kamat és felszólítási díj",
+      "clause_ref": "6.1. pont",
+      "quote": "évi 60 %",
+      "explanation": "Késés esetén évi 60 % kamat és levelenként 5 000 Ft jön. A késedelmi kamatra is van törvényi korlát, ezt érdemes ellenőriztetni.",
+      "legal_hint": "",
+      "what_to_do": "Érdemes ellenőriztetni, hogy ez belefér-e a törvényi korlátba."
+    },
+    {
+      "id": "r8",
+      "severity": "alacsony",
+      "category": "tisztességtelen feltétel",
+      "title": "Az ÁSZF-et nem kaptad meg, csak a székhelyen nézhető meg",
+      "clause_ref": "9.1. pont",
+      "quote": "Az ÁSZF a Hitelező székhelyén tekinthető meg",
+      "explanation": "Olyan feltételeket fogadsz el, amiket nem láttál. A bírósági illetékesség is a hitelező székhelyéhez van kötve (9.2.), ami neked távoli lehet.",
+      "legal_hint": "",
+      "what_to_do": "Aláírás előtt kérd el az ÁSZF-et e-mailben vagy papíron."
+    }
+  ],
+  "questions_before_signing": [
+    "Mennyi a valódi THM, ha minden díjat és a biztosítást is beleszámolják?",
+    "Milyen feltételekkel és mennyivel emelhetik a kamatot?",
+    "Kiválaszthatom-e én a biztosítót, vagy elhagyható-e a biztosítás?",
+    "Hány nap késés után mondhatják fel a szerződést, és küldenek-e előtte felszólítást?",
+    "Megkaphatom-e előre az ÁSZF-et?"
+  ],
+  "where_to_get_help": [
+    { "name": "MNB Pénzügyi Fogyasztóvédelmi Központ", "url": "https://www.mnb.hu/fogyasztovedelem" },
+    { "name": "Pénzügyi Békéltető Testület", "url": "https://www.mnb.hu/bekeltetes" }
+  ],
+  "disclaimer": "Ez nem jogi tanács. Az elemzés tájékoztató jellegű; fontos döntés előtt kérj szakértői segítséget."
+}

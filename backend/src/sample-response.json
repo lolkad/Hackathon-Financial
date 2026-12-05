@@ -1,0 +1,181 @@
+{
+  "contract_type": "Personal loan agreement",
+  "summary": "A 48-month personal loan of HUF 1,500,000 with a variable interest rate. The total repayment is HUF 2,731,200, but this leaves out the monthly contract management fee and the mandatory insurance, so the real cost is higher. Several clauses strongly favour the lender: they can raise the interest at any time, terminate the loan after a 3-day delay, and early repayment is expensive.",
+  "overall_risk": "high",
+  "key_numbers": [
+    {
+      "label": "Loan amount",
+      "value": "1 500 000 Ft",
+      "note": "A 75,000 Ft disbursement fee is deducted, so you receive 1,425,000 Ft"
+    },
+    {
+      "label": "THM (total annual cost)",
+      "value": "39,9 %",
+      "note": "Very high, and it does not include every fee"
+    },
+    {
+      "label": "Monthly instalment",
+      "value": "56 900 Ft",
+      "note": "+ 2,490 Ft fee + 3,900 Ft insurance = 63,290 Ft in reality"
+    },
+    {
+      "label": "Total repayment",
+      "value": "2 731 200 Ft",
+      "note": "About 3,038,000 Ft with all fees"
+    }
+  ],
+  "risks": [
+    {
+      "id": "r1",
+      "severity": "high",
+      "category": "interest",
+      "title": "The interest rate can be raised at any time, without reason",
+      "clause_ref": "Clause 4.1",
+      "quote": "bármikor, egyoldalúan, indoklás nélkül",
+      "explanation": "Your monthly payment could go up at any moment, and they only announce it on their website. For consumer loans, interest increases are tightly regulated, so this wording may be an unfair term.",
+      "what_to_do": "Ask when and by how much they can raise the rate, and ask for this to be written into the contract.",
+      "legal_basis": [
+        {
+          "ref": "Ptk. 6:104. §",
+          "quote": "egyoldalúan lehetővé teszi a szerződés feltételeinek alapos ok nélküli módosítását"
+        },
+        {
+          "ref": "Fhtv. 17/B. §",
+          "quote": "a felek ezt a szerződésben kifejezetten kikötötték"
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "severity": "high",
+      "category": "cost",
+      "title": "Hidden monthly fees not included in the THM",
+      "clause_ref": "Clauses 3.1 and 3.2",
+      "quote": "amely a THM számításánál nem került figyelembevételre",
+      "explanation": "The 2,490 Ft monthly fee and the mandatory 3,900 Ft insurance add about 307,000 Ft over 48 months. The THM should include every mandatory cost, so the real cost is higher than what the paper shows.",
+      "what_to_do": "Ask in writing for the real THM including all fees, and compare it with other offers.",
+      "legal_basis": []
+    },
+    {
+      "id": "r3",
+      "severity": "high",
+      "category": "termination",
+      "title": "The whole loan can be terminated after only 3 days of delay",
+      "clause_ref": "Clause 6.2",
+      "quote": "3 napot meghaladó",
+      "explanation": "After a small delay they can demand the full debt at once. This is much stricter than usual and could cause serious financial trouble.",
+      "what_to_do": "Do not sign it like this. Ask for a longer grace period (e.g. 90 days) and a written warning first.",
+      "legal_basis": []
+    },
+    {
+      "id": "r4",
+      "severity": "high",
+      "category": "prepayment",
+      "title": "Prepayment fee too high (5%)",
+      "clause_ref": "Clause 5.1",
+      "quote": "5 %-ának megfelelő",
+      "explanation": "If you repay early, they charge a 5% penalty. The law allows at most 1% of the prepaid amount (0.5% if less than a year is left).",
+      "what_to_do": "Tell the lender that this fee is above the legal maximum.",
+      "legal_basis": [
+        {
+          "ref": "Fhtv. 24. §",
+          "quote": "nem haladhatja meg az előtörlesztett összeg egy százalékát"
+        }
+      ]
+    },
+    {
+      "id": "r5",
+      "severity": "medium",
+      "category": "withdrawal",
+      "title": "Only 3 days to withdraw",
+      "clause_ref": "Clause 7.1",
+      "quote": "3 napon belül",
+      "explanation": "The law gives you 14 days to withdraw without giving a reason. The contract says less, but it cannot take away your legal right.",
+      "what_to_do": "Remember you have 14 days. If you change your mind, say so in writing.",
+      "legal_basis": [
+        {
+          "ref": "Fhtv. 21. §",
+          "quote": "tizennégy napon belül indokolás nélkül elállhat"
+        }
+      ]
+    },
+    {
+      "id": "r6",
+      "severity": "medium",
+      "category": "collateral",
+      "title": "Direct deductions from your salary, without notice",
+      "clause_ref": "Clause 8.1",
+      "quote": "előzetes értesítés nélkül levonást kezdeményezzen",
+      "explanation": "The lender can have money taken directly from your wages through your employer without telling you first.",
+      "what_to_do": "Ask whether this clause can be removed, or at least ask for prior notice.",
+      "legal_basis": []
+    },
+    {
+      "id": "r7",
+      "severity": "medium",
+      "category": "cost",
+      "title": "Very high late-payment interest and reminder fees",
+      "clause_ref": "Clause 6.1",
+      "quote": "évi 60 %",
+      "explanation": "Late payment costs 60% interest a year plus 5,000 Ft per reminder letter. The law caps late-payment interest at 1.5 times the contract rate plus 3 points, and never above the THM cap, so 60% looks far too high.",
+      "what_to_do": "Point out the legal cap to the lender and ask for the late-payment interest to be corrected.",
+      "legal_basis": [
+        {
+          "ref": "Fhtv. 17/F. §",
+          "quote": "nem haladhatja meg a szerződés szerinti ügyleti kamat másfélszeresének három százalékponttal növelt mértékét"
+        }
+      ]
+    },
+    {
+      "id": "r8",
+      "severity": "low",
+      "category": "unfair_term",
+      "title": "You never received the general terms (ÁSZF)",
+      "clause_ref": "Clause 9.1",
+      "quote": "Az ÁSZF a Hitelező székhelyén tekinthető meg",
+      "explanation": "You accept terms you have not seen. Court jurisdiction is also tied to the lender's seat (9.2), which may be far from you.",
+      "what_to_do": "Before signing, ask for the general terms by email or on paper.",
+      "legal_basis": [
+        {
+          "ref": "Ptk. 6:78. §",
+          "quote": "a másik fél annak tartalmát a szerződés megkötését megelőzően megismerje"
+        },
+        {
+          "ref": "Ptk. 6:104. §",
+          "quote": "a bírósági illetékességet a fogyasztó hátrányára köti ki"
+        }
+      ]
+    }
+  ],
+  "loan_terms": {
+    "is_loan": true,
+    "principal": 1500000,
+    "term_months": 48,
+    "monthly_payment": 56900,
+    "upfront_fees": 75000,
+    "monthly_fees": 2490,
+    "monthly_insurance": 3900,
+    "nominal_rate_pct": 29.9,
+    "stated_thm_pct": 39.9,
+    "late_interest_pct": 60,
+    "prepayment_fee_pct": 5
+  },
+  "questions_before_signing": [
+    "What is the real THM if every fee and the insurance are included?",
+    "Under what conditions and by how much can the interest rate be raised?",
+    "Can I choose my own insurer, or skip the insurance?",
+    "After how many days of delay can the contract be terminated, and will I get a warning first?",
+    "Can I get the general terms (ÁSZF) in advance?"
+  ],
+  "where_to_get_help": [
+    {
+      "name": "MNB Financial Consumer Protection Centre",
+      "url": "https://www.mnb.hu/fogyasztovedelem"
+    },
+    {
+      "name": "Financial Arbitration Board (Pénzügyi Békéltető Testület)",
+      "url": "https://www.mnb.hu/bekeltetes"
+    }
+  ],
+  "disclaimer": "This is not legal advice. The analysis is for information only; get expert help before an important decision."
+}
