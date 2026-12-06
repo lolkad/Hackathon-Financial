@@ -9,6 +9,7 @@ import HowItWorks from './HowItWorks.jsx'
 import ClauseExplorer from './ClauseExplorer.jsx'
 import CostCheck from './CostCheck.jsx'
 import Dispute from './Dispute.jsx'
+import Prices from './Prices.jsx'
 import Trust from './Trust.jsx'
 import Who from './Who.jsx'
 import Faq from './Faq.jsx'
@@ -37,6 +38,7 @@ export default function Landing({ onTry }) {
         <ClauseExplorer t={copy.explorer} />
         <CostCheck t={copy.cost} />
         <Dispute t={copy.dispute} />
+        <Prices t={copy.prices} />
         <Trust t={copy.trust} />
         <Who t={copy.who} />
         <Faq t={copy.faq} />

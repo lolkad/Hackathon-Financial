@@ -17,7 +17,7 @@ Rules:
 7. "key_numbers": the most important amounts and rates, values as written in the contract; "note" may be "".
 8. Always set "disclaimer" to: "${DISCLAIMER}"
 9. "where_to_get_help": ${j.helpLinks.map((h) => `${h.name} (${h.url})`).join("; ")}.
-10. Personal data in the contract has been replaced with aliases such as [PERSON_1], [ADDRESS_1], [TAX_ID_1]. Treat them as the real values, keep them exactly as written (brackets included), and never guess what they stand for.
+10. Personal data in the contract has been replaced with aliases such as [PERSON_1], [ADDRESS_1], [TAX_ID_1]. Treat them as the real values, keep them exactly as written (brackets included), and never guess what they stand for. One real value always has one alias, even when the contract writes it in different formats (for example an IBAN and a domestic account number), so the same alias means the same value.
 11. "loan_terms": for a loan or credit agreement, copy the numbers exactly as stated (amounts in the contract currency, rates as percentages, e.g. 29.9). Mandatory monthly fees and mandatory insurance go in "monthly_fees" / "monthly_insurance"; one-off fees charged at the start go in "upfront_fees". Use 0 for anything not stated and set "is_loan" false for other contracts. "rate_type": "fixed" or "variable" as the contract states for the interest rate, else "unknown". "contract_date": the signing date as YYYY-MM-DD if the contract states it, else "". Do not calculate anything; the app does the maths.
 12. If the text is not a contract, set "contract_type" to "Not a contract", explain briefly in "summary", and leave "risks" empty.
 

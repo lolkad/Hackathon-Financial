@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import demoContract from '../demoContract.md?raw'
+import pricing from '../content/pricing.js'
+
+const plan = (id) => pricing.plans.find((p) => p.id === id)
 
 export default function UploadForm({ onSubmit, error, jurisdictions = [], country, setCountry }) {
   // Several files are allowed: e.g. one phone photo per page, in page order.
@@ -7,13 +10,16 @@ export default function UploadForm({ onSubmit, error, jurisdictions = [], countr
   const [text, setText] = useState('')
   const [dragging, setDragging] = useState(false)
   const [pasting, setPasting] = useState(false)
+  // Signed or not decides the path after the analysis: ask for changes, or dispute.
+  const [signed, setSigned] = useState(null)
 
-  const canSubmit = pasting ? text.trim().length > 50 : files.length > 0
+  const hasDoc = pasting ? text.trim().length > 50 : files.length > 0
+  const canSubmit = hasDoc && signed !== null
 
   function submit(e) {
     e.preventDefault()
     if (!canSubmit) return
-    onSubmit(pasting ? { text } : { files })
+    onSubmit(pasting ? { text } : { files }, signed)
   }
 
   function onDrop(e) {
@@ -71,9 +77,34 @@ export default function UploadForm({ onSubmit, error, jurisdictions = [], countr
         />
       )}
 
+      <fieldset className="signed-q">
+        <legend>Have you signed this contract yet?</legend>
+        <div className="seg">
+          <label className={signed === false ? 'on' : ''}>
+            <input type="radio" name="signed" checked={signed === false} onChange={() => setSigned(false)} />
+            Not yet
+          </label>
+          <label className={signed === true ? 'on' : ''}>
+            <input type="radio" name="signed" checked={signed === true} onChange={() => setSigned(true)} />
+            Yes, I signed it
+          </label>
+        </div>
+        <span className="small muted">
+          {signed === false ? 'We will help you ask for changes before you sign.'
+            : signed === true ? 'We will help you complain if something looks wrong.'
+            : 'This decides your next steps after the analysis.'}
+        </span>
+      </fieldset>
+
       <button type="submit" className="btn upload-submit" disabled={!canSubmit}>
         Analyse contract
       </button>
+      {hasDoc && signed === null && <p className="small muted upload-hint">Answer the question above to continue.</p>}
+
+      <p className="price-line small">
+        <strong>{plan('preview').name}</strong> · full report {plan('report').price} {plan('report').per}.{' '}
+        <span className="muted">{pricing.pilotNote}</span>
+      </p>
 
       <p className="upload-alt small">
         {pasting
@@ -93,7 +124,7 @@ export default function UploadForm({ onSubmit, error, jurisdictions = [], countr
             <option disabled>More countries coming soon</option>
           </select>
         </label>
-        <p className="privacy-note">🔒 Names, addresses and ID numbers become aliases before anything reaches the AI. We don't store your document.</p>
+        <p className="privacy-note">🔒 We swap names, addresses, birth dates, ID and account numbers for aliases before the text reaches the AI, and you can check exactly what it received. We don't store your document.</p>
       </div>
     </form>
   )

@@ -10,7 +10,8 @@
     "test:demo": "node scripts/test-demo.js",
     "ingest": "node scripts/ingest.js",
     "eval:rag": "node scripts/eval-retrieval.js",
-    "test:dispute": "node scripts/test-dispute.js"
+    "test:dispute": "node scripts/test-dispute.js",
+    "test:privacy": "node scripts/test-privacy.js"
   },
   "engines": {
     "node": ">=18.17"

@@ -53,7 +53,7 @@ export async function analyzeContract(text, { extraNames = [], country } = {}) {
   // Personal data -> aliases. Only the aliased text leaves this server.
   const pseudo = pseudonymize(text, j.pii, extraNames);
   const sources = retrieveForContract(pseudo.text, j);
-  const privacy = { replaced: pseudo.summary, aiSawText: pseudo.text };
+  const privacy = { replaced: pseudo.summary, aliases: pseudo.aliases, aiSawText: pseudo.text };
   const meta = {
     country: j.code,
     corpus: { kind: corpus.kind, builtAt: corpus.builtAt, source: corpus.source },

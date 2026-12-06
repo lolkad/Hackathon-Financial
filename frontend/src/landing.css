@@ -51,6 +51,11 @@ html:has(.landing){scroll-behavior:smooth}
 .landing .never p:not(.q){opacity:.8;font-size:.97rem}
 .landing .who{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-4)}
 .landing .faq{max-width:780px}
+.landing .prices{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-4);margin-bottom:var(--s-4)}
+.landing .price h3{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.landing .price.featured{border:2px solid var(--brand)}
+.landing .price .amount b{font:800 1.8rem/1.1 var(--display);color:var(--ink)}
+.landing .price ul{margin:0;padding-left:1.1rem;color:var(--mute);display:flex;flex-direction:column;gap:6px}
 .landing .final{border-radius:var(--r-2xl);padding:64px var(--s-8);text-align:center;align-items:center;gap:22px}
 .landing .final h2{max-width:20ch}
 .landing .final .lead{color:inherit;opacity:.9;font-size:1.15rem;max-width:46ch}
@@ -62,6 +67,7 @@ html:has(.landing){scroll-behavior:smooth}
   .landing .steps{grid-template-columns:1fr}
   .landing .proof{grid-template-columns:1fr 1fr}
   .landing .who{grid-template-columns:1fr 1fr}
+  .landing .prices{grid-template-columns:1fr}
   .landing .panel{position:static}
   .landing section{padding:var(--s-12) 0}
   .landing .note{position:static;width:100%;margin-top:14px}

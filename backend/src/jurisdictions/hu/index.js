@@ -1,6 +1,10 @@
 // Hungary: the pilot jurisdiction. Everything country-specific lives in this folder;
 // adding a country means adding a sibling folder with the same shape.
 
+// HU account numbers: 2x8 or 3x8 digits; the IBAN adds "HU" and 2 check digits in front.
+// A 16-digit number and the same number with "-00000000" appended are the same account.
+const accountKey = (v) => v.replace(/^HU\d{2}/, "").replace(/\D/g, "").replace(/^(\d{16})0{8}$/, "$1");
+
 export default {
   code: "hu",
   name: "Hungary",
@@ -152,19 +156,31 @@ export default {
     nameLabels: [
       "Adós", "Adóstárs", "Kölcsönfelvevő", "Hiteladós", "Fogyasztó", "Ügyfél", "Bérlő", "Bérbeadó",
       "Munkavállaló", "Kezes", "Zálogkötelezett", "Megbízó", "Vevő", "Eladó", "Név", "Neve",
+      // Private loans, witnesses, representatives, identity data.
+      "Kölcsönadó", "Kölcsönvevő", "Kölcsönbevevő", "Hitelező", "Tanú", "Képviselő", "Meghatalmazott",
+      "Örökös", "Haszonbérlő", "Vállalkozó", "Megbízott", "Tulajdonos",
+      "Anyja neve", "Anyja születési neve", "Születési név", "Születési neve", "Leánykori név",
     ],
     // Letter openings followed by the addressee's name.
     salutations: ["Tisztelt", "Kedves"],
     companyHint: /\b(Zrt|Kft|Nyrt|Bt|Kkt|Rt|Bank|Pénzügyi|Takarék)\b/,
     patterns: [
-      { type: "IBAN", re: /\bHU\d{2}(?:\s?\d{4}){6}\b/g },
-      { type: "BANK_ACCOUNT", re: /\b\d{8}-\d{8}(?:-\d{8})?\b/g },
+      // IBAN and domestic account numbers are the same account in two spellings, so both
+      // become BANK_ACCOUNT with a shared key: the 16 or 24 digits, without "HUkk" and
+      // without a trailing "-00000000" (11773016-11111018 = 11773016-11111018-00000000).
+      { type: "BANK_ACCOUNT", re: /\bHU\d{2}(?:[ ]?\d{4}){6}\b/g, key: accountKey },
+      { type: "BANK_ACCOUNT", re: /\b\d{8}[ -]\d{8}(?:[ -]\d{8})?\b/g, key: accountKey },
       { type: "EMAIL", re: /\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/g },
-      { type: "PHONE", re: /(?:\+36|\b06)[\s-]?\(?\d{1,2}\)?[\s-]?\d{3}[\s-]?\d{3,4}\b/g },
+      { type: "PHONE", re: /(?:\+36|\b06)[\s-]?\(?\d{1,2}\)?[\s-]?\d{3}[\s-]?\d{3,4}\b/g, key: (v) => v.replace(/\D/g, "").replace(/^36/, "06") },
       { type: "SOCIAL_SECURITY_NO", re: /\b\d{3}[\s-]\d{3}[\s-]\d{3}\b/g },
       { type: "TAX_ID", re: /\b8\d{9}\b/g },
-      { type: "ID_CARD", re: /\b\d{6}[A-Z]{2}\b/g },
-      { type: "DATE_OF_BIRTH", re: /(?<=szület\w*[^\d\n]{0,30})\d{4}\.\s?\d{2}\.\s?\d{2}\.?/gi },
+      { type: "ID_CARD", re: /\b\d{6}\s?[A-Z]{2}\b/g, key: (v) => v.replace(/\s/g, "") },
+      // "született: 1991. 03. 12.", "szül. hely, idő: Szeged, 1991.03.12.", "született Debrecen, 1975. április 3."
+      {
+        type: "DATE_OF_BIRTH",
+        re: /(?<=sz[üu]l(?:et\w*|\.)[^\d\n]{0,40})\d{4}\.\s?(?:\d{1,2}\.\s?\d{1,2}\.?|(?:január|február|március|április|május|június|július|augusztus|szeptember|október|november|december|jan|febr?|márc|ápr|máj|jún|júl|aug|szept|okt|nov|dec)\.?\s+\d{1,2}\.?)/gi,
+        key: (v) => v.replace(/\s/g, ""),
+      },
       {
         type: "ADDRESS",
         re: /\b\d{4}\s+[A-ZÁÉÍÓÖŐÚÜŰ][a-záéíóöőúüű]+(?:-[A-ZÁÉÍÓÖŐÚÜŰ][a-záéíóöőúüű]+)?(?:\s*,)?\s+(?:[A-ZÁÉÍÓÖŐÚÜŰ][a-záéíóöőúüű]+(?:-[A-ZÁÉÍÓÖŐÚÜŰ][a-záéíóöőúüű]+)?\s+)*[a-záéíóöőúüűA-ZÁÉÍÓÖŐÚÜŰ]*\s*(?:utca|út|útja|tér|tere|körút|krt\.|köz|sor|sétány|fasor|lakótelep|dűlő|park)\s+\d+[\w/.\-]*(?:\s*\d+\.\s*em(?:elet)?\.?\s*\d+\.?)?/g,
