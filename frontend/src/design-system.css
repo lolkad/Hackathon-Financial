@@ -225,8 +225,7 @@ progress.bar-progress::-moz-progress-bar{background:var(--brand)}
 .nav-links a:not(.btn){text-decoration:none;color:var(--mute)}
 .nav-links a:not(.btn):hover,.nav-links a[aria-current="page"]{color:var(--ink)}
 .logo{font:800 1.3rem var(--display);text-decoration:none;display:flex;align-items:center;gap:9px;letter-spacing:-.02em}
-.logo i{width:22px;height:22px;border-radius:7px;background:var(--brand);position:relative;display:block}
-.logo i::after{content:"";position:absolute;left:5px;right:5px;top:8px;height:6px;background:var(--brand-ink);border-radius:2px}
+.logo .logo-mark{width:24px;height:27px;display:block;flex:none}
 .tabs{display:flex;gap:var(--s-1);border-bottom:1px solid var(--line)}
 .tabs [role="tab"]{font:600 1rem var(--body);background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:12px 16px;min-height:var(--tap);cursor:pointer}
 .tabs [role="tab"][aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brand)}

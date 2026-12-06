@@ -47,7 +47,7 @@ export default function App() {
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="topbar nav-bar">
         <button className="brand logo" onClick={() => { setView('home'); window.scrollTo(0, 0) }}>
-          <i aria-hidden="true" />Unscrewer
+          <img className="logo-mark" src="/favicon.svg" alt="" aria-hidden="true" />Unscrewer
         </button>
         <span className="tagline">Your contract in plain English · Pilot: {jurisdiction ? `${jurisdiction.flag} ${jurisdiction.name}` : 'Hungary'}</span>
         <nav>
