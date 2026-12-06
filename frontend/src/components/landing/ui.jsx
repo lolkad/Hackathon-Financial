@@ -28,5 +28,5 @@ export function SectionHead({ eyebrow, title, lead, className }) {
 }
 
 export function Logo() {
-  return <a className="logo" href="#top"><i aria-hidden="true" />Unscrewer</a>
+  return <a className="logo" href="#top"><img className="logo-mark" src="/favicon.svg" alt="" aria-hidden="true" />Unscrewer</a>
 }
