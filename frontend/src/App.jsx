@@ -18,12 +18,14 @@ export default function App() {
   const { cases, create, update, remove, merge, clear } = useCases()
   const [jurisdictions, setJurisdictions] = useState([])
   const [country, setCountry] = useState('hu')
+  const [signed, setSigned] = useState(null)
   useEffect(() => { getJurisdictions().then(setJurisdictions).catch(() => {}) }, [])
   const jurisdiction = jurisdictions.find((j) => j.code === country)
   const openCase = (id) => { setCaseId(id); setView('case'); window.scrollTo(0, 0) }
   const current = cases.find((c) => c.id === caseId)
 
-  async function run(input) {
+  async function run(input, isSigned) {
+    setSigned(isSigned)
     setView('loading'); setError('')
     try {
       setData(await analyze({ ...input, country }))
@@ -47,13 +49,12 @@ export default function App() {
         <button className="brand logo" onClick={() => { setView('home'); window.scrollTo(0, 0) }}>
           <i aria-hidden="true" />Unscrewer
         </button>
-        <span className="tagline">Understand your contract, no lawyer needed · Pilot: {jurisdiction ? `${jurisdiction.flag} ${jurisdiction.name}` : 'Hungary'}</span>
+        <span className="tagline">Your contract in plain English · Pilot: {jurisdiction ? `${jurisdiction.flag} ${jurisdiction.name}` : 'Hungary'}</span>
         <nav>
           <button className={view === 'cases' || view === 'case' ? 'nav-item active' : 'nav-item'} onClick={() => setView('cases')}>
             My disputes{openCount > 0 && <span className="badge">{openCount}</span>}
           </button>
           <button className="btn sm nav-cta" aria-current={view === 'upload' ? 'page' : undefined} onClick={() => { setView('upload'); window.scrollTo(0, 0) }}>+ New analysis</button>
-          <button className="nav-item theme-toggle" onClick={toggleTheme} aria-label="Switch between light and dark theme">◐</button>
         </nav>
       </header>
       <main id="main">
@@ -64,8 +65,9 @@ export default function App() {
         {view === 'results' && data && (
           <Results
             data={data}
-            onReset={() => setView('upload')}
             country={country}
+            signed={signed}
+            setSigned={setSigned}
             onStartCase={(risks) => openCase(create({ contractType: data.analysis.contract_type, risks, country: data.meta?.country || country, loanTerms: data.analysis.loan_terms }))}
           />
         )}
@@ -82,7 +84,8 @@ export default function App() {
         )}
       </main>
       <footer className="footer">
-        This is not legal advice. The analysis is for information only; get expert help before an important decision.
+        <p>This is not legal advice. The analysis is for information only; get expert help before an important decision.</p>
+        <button className="text-btn theme-toggle" onClick={toggleTheme}>◐ Light / dark theme</button>
       </footer>
     </div>
   )

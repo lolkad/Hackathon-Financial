@@ -9,7 +9,7 @@ export default {
     links: [
       { href: '#how', text: 'How it works' },
       { href: '#cost', text: 'Cost check' },
-      { href: '#dispute', text: 'Disputes' },
+      { href: '#prices', text: 'Prices' },
       { href: '#trust', text: 'Privacy' },
       { href: '#faq', text: 'FAQ' },
     ],
@@ -127,6 +127,12 @@ export default {
       { title: 'PBT or MNB', text: 'Escalate to the right authority, such as the Financial Arbitration Board (PBT) or the MNB for financial disputes.' },
       { title: 'Next step', text: 'Get a recommended next step based on where your case stands.' },
     ],
+  },
+  // Plans and amounts live in content/pricing.js (placeholder prices, shared with the app).
+  prices: {
+    eyebrow: 'Prices',
+    title: 'Free to look. A flat price when you need more.',
+    planned: 'Planned',
   },
   trust: {
     eyebrow: 'Trust and privacy',

@@ -9,10 +9,13 @@ const WORD = `[${UPPER}][${LOWER}]+(?:-[${UPPER}][${LOWER}]+)?`;
 // "dr. Kovács Anna", "Kovács-Nagy Éva Mária"
 const PERSON_NAME = `(?:(?:dr|Dr|ifj|id|özv)\\.\\s+)?${WORD}(?:\\s+${WORD}){1,3}`;
 
+// "Anyja neve" and "anyja neve" both count as the label; the rest of the label stays case-sensitive.
+const labelRe = (l) => `[${l[0].toUpperCase()}${l[0].toLowerCase()}]${escapeRe(l.slice(1))}`;
+
 function findNames(text, pii) {
   const names = new Set();
-  // "Adós: Kovács Anna", "**Adós:** Kovács Anna"
-  const re = new RegExp(`(?:${pii.nameLabels.join("|")})\\**\\s*:\\s*\\**\\s*(${PERSON_NAME})([^,.;\\n]*)`, "g");
+  // "Adós: Kovács Anna", "**Adós:** Kovács Anna", "Tanú 2: Horváth Éva", "anyja neve: Nagy Mária"
+  const re = new RegExp(`(?:${pii.nameLabels.map(labelRe).join("|")})(?:\\s*\\d+\\.?)?\\**\\s*:\\s*\\**\\s*(${PERSON_NAME})([^,.;(\\n]*)`, "g");
   for (const m of text.matchAll(re)) {
     if (!pii.companyHint.test(m[1] + m[2])) names.add(m[1]);
   }
@@ -27,19 +30,26 @@ function findNames(text, pii) {
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export function pseudonymize(text, pii, extraNames = []) {
-  const toAlias = new Map(); // real value -> alias
+  // One alias per real value: the same account written as an IBAN, with dashes or with
+  // spaces must get the same alias, or the AI reports "two different accounts".
+  // Patterns may define `key(value)` to normalise the value before it is compared.
+  const byKey = new Map(); // type:key -> alias
+  const toReal = new Map(); // alias -> first spelling seen, used to restore the answer
   const counters = {};
-  const aliasFor = (type, value) => {
-    if (!toAlias.has(value)) {
+  const aliasFor = (type, value, key = value) => {
+    const k = `${type}:${key}`;
+    if (!byKey.has(k)) {
       counters[type] = (counters[type] || 0) + 1;
-      toAlias.set(value, `[${type}_${counters[type]}]`);
+      const alias = `[${type}_${counters[type]}]`;
+      byKey.set(k, alias);
+      toReal.set(alias, value);
     }
-    return toAlias.get(value);
+    return byKey.get(k);
   };
 
   let out = text;
-  for (const { type, re } of pii.patterns) {
-    out = out.replace(new RegExp(re.source, re.flags), (v) => aliasFor(type, v));
+  for (const { type, re, key } of pii.patterns) {
+    out = out.replace(new RegExp(re.source, re.flags), (v) => aliasFor(type, v, key ? key(v) : v));
   }
   // Names: every occurrence of a detected name, longest first.
   const names = [...findNames(out, pii), ...extraNames.filter(Boolean)].sort((a, b) => b.length - a.length);
@@ -48,11 +58,13 @@ export function pseudonymize(text, pii, extraNames = []) {
     out = out.replace(new RegExp(`(?<![${LOWER}${UPPER}])${escapeRe(name)}(?![${LOWER}${UPPER}])`, "g"), alias);
   }
 
-  const toReal = new Map([...toAlias].map(([real, alias]) => [alias, real]));
   return {
     text: out,
     restore: (value) => restoreDeep(value, toReal),
+    // Counts of distinct values per type, and each alias with the value it hides. Both go
+    // back only to the user's own browser (to show what was hidden), never to the AI.
     summary: Object.entries(counters).map(([type, count]) => ({ type, count })),
+    aliases: [...toReal].map(([alias, value]) => ({ alias, value, type: alias.slice(1, alias.lastIndexOf("_")) })),
   };
 }
 

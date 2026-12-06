@@ -280,3 +280,31 @@ mark.active { outline: 2px solid var(--brand); }
   .nav-item { white-space: nowrap; padding: 0.4rem 0.65rem; font-size: 0.92rem; }
   main { padding: 1.5rem 16px 3rem; }
 }
+
+/* Signed or not: the question before upload and the path banner on the results */
+.signed-q { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.signed-q legend { font-weight: 600; margin-bottom: 0.5rem; padding: 0; }
+.seg { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.seg label { display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--tap-sm); padding: 0.4rem 1rem; border: 1.5px solid var(--line-strong); border-radius: var(--r-pill); cursor: pointer; font-weight: 500; }
+.seg label.on { border-color: var(--brand); background: var(--mark); color: var(--mark-ink); }
+.seg input { accent-color: var(--brand); margin: 0; }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.upload-hint { margin: 0; }
+.price-line { margin: 0; padding: 0.6rem 0.9rem; background: var(--soft); border-radius: var(--r-md); }
+.path-banner { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; border-radius: var(--r-md); padding: 0.75rem 1rem; margin: 1rem 0; background: var(--info-bg); }
+.path-banner p { margin: 0; }
+.path-banner.unsigned { background: var(--mark); color: var(--mark-ink); }
+.complaint-btn { flex: none; align-self: flex-start; white-space: nowrap; }
+.case-bar-sticky { position: sticky; bottom: 0.75rem; margin-top: 0.75rem; z-index: 2; box-shadow: var(--shadow); border-radius: var(--r-md); }
+.questions { padding-left: 1.5rem; margin: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.questions li::marker { font-weight: 700; color: var(--brand); }
+.row-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.alias-list { list-style: none; padding: 0 !important; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+.alias-list .real { color: var(--mute); text-decoration: line-through; }
+.help-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.help-cols h3 { margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+.lawyer-box { border: 1px dashed var(--line-strong); border-radius: var(--r-md); padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+.lawyer-box ol { margin: 0; padding-left: 1.25rem; }
+.footer .theme-toggle { margin-top: 0.25rem; color: var(--mute); }
+@media (max-width: 700px) { .help-cols { grid-template-columns: 1fr; } }
+#ask, #help { scroll-margin-top: 80px; }
